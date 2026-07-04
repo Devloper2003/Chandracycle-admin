@@ -4,7 +4,7 @@ import * as React from "react"
 import { useEffect, useState, useCallback } from "react"
 import {
   Search, ChevronLeft, ChevronRight, CreditCard, Play, Pause, Ban,
-  RotateCcw, Crown, Receipt, Loader2, X,
+  RotateCcw, Crown, Receipt, Loader2, X, TrendingUp, Calendar,
 } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -71,6 +71,21 @@ export function SubscriptionsView() {
   const [status, setStatus] = useState("all")
   const [plan, setPlan] = useState("all")
   const [refreshKey, setRefreshKey] = useState(0)
+  const [stats, setStats] = useState<{ active: number; mrr: number; refunded: number; totalRevenue: number; activeMonthly: number; activeYearly: number } | null>(null)
+
+  useEffect(() => {
+    adminApi.analytics().then((d) => {
+      const data = d as { kpis: { activeSubs: number; mrr: number; totalRevenue: number }; planRevenue: Array<{ plan: string; count: number }> }
+      setStats({
+        active: data.kpis.activeSubs,
+        mrr: data.kpis.mrr,
+        refunded: 0,
+        totalRevenue: data.kpis.totalRevenue,
+        activeMonthly: data.planRevenue.find((p) => p.plan === "Monthly")?.count ?? 0,
+        activeYearly: data.planRevenue.find((p) => p.plan === "Yearly")?.count ?? 0,
+      })
+    }).catch(() => {})
+  }, [refreshKey])
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -134,6 +149,40 @@ export function SubscriptionsView() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Mini stats */}
+      {stats && (
+        <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
+          <div className="rounded-lg border border-border p-3 hover:bg-muted/20 transition-colors">
+            <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
+              <div className="flex size-6 items-center justify-center rounded bg-emerald-500/10 text-emerald-500"><CreditCard className="size-3.5" /></div>
+              Active Subs
+            </div>
+            <p className="text-xl font-bold tabular-nums">{stats.active}</p>
+          </div>
+          <div className="rounded-lg border border-border p-3 hover:bg-muted/20 transition-colors">
+            <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
+              <div className="flex size-6 items-center justify-center rounded bg-primary/10 text-primary"><TrendingUp className="size-3.5" /></div>
+              MRR
+            </div>
+            <p className="text-xl font-bold tabular-nums">{formatCurrency(stats.mrr)}</p>
+          </div>
+          <div className="rounded-lg border border-border p-3 hover:bg-muted/20 transition-colors">
+            <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
+              <div className="flex size-6 items-center justify-center rounded bg-violet-500/10 text-violet-500"><Crown className="size-3.5" /></div>
+              Total Revenue
+            </div>
+            <p className="text-xl font-bold tabular-nums">{formatCurrency(stats.totalRevenue)}</p>
+          </div>
+          <div className="rounded-lg border border-border p-3 hover:bg-muted/20 transition-colors">
+            <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
+              <div className="flex size-6 items-center justify-center rounded bg-amber-500/10 text-amber-500"><Calendar className="size-3.5" /></div>
+              M / Y Plans
+            </div>
+            <p className="text-xl font-bold tabular-nums">{stats.activeMonthly}<span className="text-sm text-muted-foreground"> / {stats.activeYearly}</span></p>
+          </div>
+        </div>
+      )}
 
       <Card>
         <CardContent className="p-0">

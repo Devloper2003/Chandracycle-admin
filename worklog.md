@@ -296,6 +296,40 @@ Unresolved / next-phase recommendations:
 - Add device info (user-agent parsing) for admin sessions (currently shows generic "Admin Console").
 - Consider adding a session timeout warning before the 7-day expiry.
 
+---
+Task ID: 10 (cron review round 9)
+Agent: Z.ai Code (cron webDevReview)
+Task: Periodic QA + add user flag/star system, subscription mini-stats, announcement live preview.
+
+Work Log:
+- Reviewed worklog (Tasks 1-9). Project had 10 sections + 10 power-user features. No known bugs.
+- QA pass via agent-browser: all 10 views render, console clean, lint clean. Project is stable.
+- **New: User Flag/Star System** — Added `flagged` Boolean field to the User Prisma model (pushed schema). New `/api/admin/users/[id]/flag` PATCH endpoint toggles the flag and logs `user.flag`/`user.unflag` to AuditLog. Added a flag column to the Users table with a flag icon button — unflagged users show a faint icon, flagged users show a filled amber icon. Clicking toggles the flag instantly with a toast. The flag is included in the users list API response. Verified: clicked flag on a user → "User flagged" toast → button changed to "Unflag user" with filled amber icon.
+- **New: Subscription Mini-Stats** — Added a 4-card stats row above the Subscriptions table showing: Active Subs (count), MRR (₹), Total Revenue (₹), and M/Y Plans (monthly/yearly active counts). Fetches from the existing analytics endpoint. Each card has a colored icon, label, and value with hover effect. Verified via VLM: all 4 cards render cleanly above the table.
+- **New: Announcement Live Preview** — The announcement create/edit dialog now shows a live preview card that updates as you type the title and message. The preview mimics how the announcement will appear to end users: colored header bar with type icon + label + audience badge, and a body with the title and message. Appears automatically when a title is entered. Verified: typed "Test Preview Announcement" → "LIVE PREVIEW" section appeared with the title and message rendered in the preview card.
+- Lint clean (0 errors / 0 warnings). Dev server stable, all routes 200, no console errors. Restarted dev server to pick up the new Prisma `flagged` field.
+
+Stage Summary:
+- Admin console now has **10 sections + 11 power-user features** (command palette, global search, notification center, bulk actions with progress + select-all-matching, Danger Zone, full server-side export, password-change flow, user impersonation, saved filters, keyboard help, audit leaderboard, admin session management, user flagging, subscription mini-stats, announcement live preview).
+- New: User flag/star system with table-row toggle, subscription mini-stats cards, announcement live preview in form dialog.
+- All new features browser-verified: flag toggle works (PATCH 200, toast "User flagged"), subscription stats render (4 cards), announcement live preview appears when typing title.
+- VLM confirmed subscription stats cards render cleanly.
+
+Current project status assessment:
+- The console is production-grade stable and feature-rich. 10 management sections, 11 power-user features, full CRUD, bulk operations with progress + select-all-matching, CSV export for all 4 data entities, analytics with cohort retention + revenue forecast, system health, danger zone, command palette, global search, notification center, self-service password management, user impersonation, saved filters, keyboard shortcuts, admin session management, user flagging, subscription mini-stats, and announcement live preview.
+- No known bugs. Lint clean. No console errors. All API routes return 200.
+- The codebase is well-organized and maintainable.
+
+Unresolved / next-phase recommendations:
+- Add 2FA (TOTP) for super_admin accounts.
+- Add email notifications when an admin bans a user or refunds a subscription.
+- Add a LoginEvent table for true retention tracking.
+- Wire the impersonation token to actually set a cookie and redirect to the end-user app.
+- Add device info (user-agent parsing) for admin sessions.
+- Add a "flagged users" quick-filter to the Users view.
+- Consider adding a flagged-users count to the dashboard.
+
+
 
 
 

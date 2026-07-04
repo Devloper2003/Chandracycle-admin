@@ -7,7 +7,7 @@ import {
   UserCheck, Ban, AlertTriangle, Trash2, Crown, Clock, Mail, Phone,
   MapPin, Calendar, KeyRound, CreditCard, ShieldAlert, Play, Pause,
   Plus, X, FileText, Download, Users as UsersIcon, History, ScrollText,
-  UserRound, Copy, Check,
+  UserRound, Copy, Check, Flag,
 } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -382,6 +382,7 @@ export function UsersView({ openUserId, onOpenUserConsumed }: { openUserId?: str
                       aria-label="Select all"
                     />
                   </th>
+                  <th className="w-10 px-2 py-3 font-medium text-muted-text"></th>
                   <th className="px-4 py-3 font-medium text-muted-foreground">User</th>
                   <th className="px-4 py-3 font-medium text-muted-foreground hidden md:table-cell">Account</th>
                   <th className="px-4 py-3 font-medium text-muted-foreground">Subscription</th>
@@ -426,6 +427,24 @@ export function UsersView({ openUserId, onOpenUserConsumed }: { openUserId?: str
                           onCheckedChange={() => toggleSelect(u.id)}
                           aria-label={`Select ${u.name || u.email}`}
                         />
+                      </td>
+                      <td className="px-2 py-3 text-center" onClick={(e) => e.stopPropagation()}>
+                        <button
+                          onClick={async () => {
+                            try {
+                              await adminApi.toggleFlag(u.id, !u.flagged)
+                              toast.success(u.flagged ? "User unflagged" : "User flagged")
+                              refresh()
+                            } catch { toast.error("Failed") }
+                          }}
+                          className={cn(
+                            "transition-all hover:scale-110",
+                            u.flagged ? "text-amber-500" : "text-muted-foreground/30 hover:text-amber-500"
+                          )}
+                          title={u.flagged ? "Unflag user" : "Flag user for priority"}
+                        >
+                          <Flag className={cn("size-4", u.flagged && "fill-current")} />
+                        </button>
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">

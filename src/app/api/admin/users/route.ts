@@ -68,6 +68,7 @@ export async function GET(req: NextRequest) {
       accountStatus: u.accountStatus,
       banReason: u.banReason,
       notes: u.notes,
+      flagged: u.flagged,
       lastLoginAt: u.lastLoginAt,
       createdAt: u.createdAt,
       _count: u._count,

@@ -71,6 +71,7 @@ model User {
   accountStatus  String  @default("active") // active | suspended | banned | pending
   banReason      String?
   notes          String? // internal admin notes
+  flagged        Boolean @default(false) // admin star/flag for priority users
   lastLoginAt    DateTime?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt

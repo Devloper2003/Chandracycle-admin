@@ -263,6 +263,14 @@ function AnnouncementForm({ open, onOpenChange, editing, onSaved }: {
             </div>
             <Switch checked={active} onCheckedChange={setActive} />
           </div>
+
+          {/* Live preview */}
+          {title && (
+            <div className="rounded-lg border border-dashed border-border bg-muted/30 p-3">
+              <p className="text-[10px] uppercase tracking-wider text-muted-foreground mb-2">Live preview</p>
+              <AnnouncementPreview title={title} message={message} type={type} audience={audience} />
+            </div>
+          )}
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
@@ -273,5 +281,23 @@ function AnnouncementForm({ open, onOpenChange, editing, onSaved }: {
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  )
+}
+
+function AnnouncementPreview({ title, message, type, audience }: { title: string; message: string; type: string; audience: string }) {
+  const meta = typeMeta[type] || typeMeta.info
+  const Icon = meta.icon
+  return (
+    <div className="rounded-lg overflow-hidden border border-border">
+      <div className={cn("flex items-center gap-2 px-3 py-1.5", meta.bg)}>
+        <Icon className={cn("size-3.5", meta.color)} />
+        <span className={cn("text-[10px] font-semibold uppercase tracking-wide", meta.color)}>{meta.label}</span>
+        <Badge variant="outline" className="ml-auto text-[9px] capitalize py-0 px-1.5">{audience}</Badge>
+      </div>
+      <div className="bg-background p-3">
+        <p className="text-sm font-semibold">{title || "Untitled announcement"}</p>
+        {message && <p className="text-xs text-muted-foreground mt-1">{message}</p>}
+      </div>
+    </div>
   )
 }

@@ -27,6 +27,7 @@ export type EndUser = {
   accountStatus: string
   banReason: string | null
   notes: string | null
+  flagged: boolean
   lastLoginAt: string | null
   createdAt: string
   _count?: { subscriptions: number; sessions: number }
@@ -83,6 +84,8 @@ export const adminApi = {
   userSessions: (id: string) => api(`/api/admin/users/${id}/sessions`),
   impersonateUser: (id: string) =>
     api(`/api/admin/users/${id}/impersonate`, { method: "POST" }),
+  toggleFlag: (id: string, flagged: boolean) =>
+    api(`/api/admin/users/${id}/flag`, { method: "PATCH", json: { flagged } }),
 
   subscriptions: (params: Record<string, string | number>) => {
     const q = new URLSearchParams()
