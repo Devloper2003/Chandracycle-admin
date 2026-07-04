@@ -27,6 +27,17 @@ import { adminApi } from "@/lib/admin-api"
 import { cn, formatCurrency, formatDate, formatDateTime, initials } from "@/lib/utils"
 import { SubStatusBadge, TierBadge } from "@/components/admin/status-badges"
 
+// Past-tense labels for subscription actions (avoid "refundd", "cancelld" etc.)
+const ACTION_LABELS: Record<string, string> = {
+  activate: "activated",
+  suspend: "suspended",
+  cancel: "cancelled",
+  refund: "refunded",
+}
+function actionLabel(action: string): string {
+  return ACTION_LABELS[action] || `${action}d`
+}
+
 type Sub = {
   id: string
   plan: string
@@ -209,7 +220,7 @@ function SubscriptionActions({ sub, onChanged }: { sub: Sub; onChanged: () => vo
     if (withReason) { setDialogAction(action); return }
     try {
       await adminApi.subscriptionAction(sub.id, action)
-      toast.success(`Subscription ${action}d`)
+      toast.success(`Subscription ${actionLabel(action)}`)
       onChanged()
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Failed")
@@ -220,7 +231,7 @@ function SubscriptionActions({ sub, onChanged }: { sub: Sub; onChanged: () => vo
     if (!dialogAction) return
     try {
       await adminApi.subscriptionAction(sub.id, dialogAction, reason)
-      toast.success(`Subscription ${dialogAction}d`)
+      toast.success(`Subscription ${actionLabel(dialogAction)}`)
       onChanged()
       setDialogAction(null); setReason("")
     } catch (e) {
