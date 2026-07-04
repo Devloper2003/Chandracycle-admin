@@ -18,6 +18,7 @@ import { formatCurrency, formatNumber } from "@/lib/utils"
 import type { ViewKey } from "@/components/admin/admin-app"
 import { RecentActivityWidget } from "@/components/admin/recent-activity-widget"
 import { RecentUsersWidget } from "@/components/admin/recent-users-widget"
+import { SystemHealthWidget } from "@/components/admin/system-health-widget"
 
 type Stats = {
   totals: {
@@ -300,6 +301,9 @@ export function DashboardView({ onNavigate, onOpenUser }: { onNavigate: (v: View
               </div>
             </CardContent>
           </Card>
+
+          {/* System health mini-widget */}
+          <SystemHealthWidget onNavigate={onNavigate} />
         </div>
       </div>
 

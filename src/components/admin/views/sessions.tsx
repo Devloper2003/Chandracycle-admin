@@ -4,7 +4,7 @@ import * as React from "react"
 import { useEffect, useState, useCallback } from "react"
 import {
   MonitorSmartphone, Smartphone, Laptop, ChevronLeft, ChevronRight,
-  KeyRound, MapPin, Ban, Trash2, Loader2,
+  KeyRound, MapPin, Ban, Trash2, Loader2, Download,
 } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -83,6 +83,15 @@ export function SessionsView() {
                 <SelectItem value="revoked">Revoked only</SelectItem>
               </SelectContent>
             </Select>
+            <Button variant="outline" size="sm" onClick={() => {
+              const a = document.createElement("a")
+              a.href = adminApi.exportUrl("sessions", filter !== "all" ? { filter } : {})
+              a.download = ""
+              document.body.appendChild(a); a.click(); document.body.removeChild(a)
+              toast.success("Exporting sessions…")
+            }} title="Export sessions to CSV">
+              <Download className="size-3.5" /> Export CSV
+            </Button>
           </div>
         </CardContent>
       </Card>

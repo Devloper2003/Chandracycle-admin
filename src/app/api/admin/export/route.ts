@@ -4,7 +4,7 @@ import { getAdminFromRequest } from "@/lib/admin-auth"
 export const dynamic = "force-dynamic"
 
 
-// GET /api/admin/export?type=users|subscriptions&search=&status=&plan=...
+// GET /api/admin/export?type=users|subscriptions|audit-logs|sessions&search=&status=&plan=...
 // Returns a CSV file with ALL matching records (not paginated)
 export async function GET(req: NextRequest) {
   const admin = await getAdminFromRequest()
@@ -108,6 +108,58 @@ export async function GET(req: NextRequest) {
       headers: {
         "Content-Type": "text/csv; charset=utf-8",
         "Content-Disposition": `attachment; filename="femwell-subscriptions-${new Date().toISOString().slice(0, 10)}.csv"`,
+      },
+    })
+  }
+
+  if (type === "audit-logs") {
+    const logs = await db.auditLog.findMany({
+      orderBy: { createdAt: "desc" },
+    })
+    const headers = ["id", "adminId", "adminName", "action", "targetType", "targetId", "targetLabel", "details", "ipAddress", "createdAt"]
+    const lines = [headers.join(",")]
+    for (const l of logs) {
+      const row: Record<string, unknown> = {
+        id: l.id, adminId: l.adminId, adminName: l.adminName, action: l.action,
+        targetType: l.targetType, targetId: l.targetId, targetLabel: l.targetLabel,
+        details: l.details, ipAddress: l.ipAddress, createdAt: l.createdAt,
+      }
+      lines.push(headers.map((h) => escape(row[h])).join(","))
+    }
+    const csv = lines.join("\n")
+    return new NextResponse(csv, {
+      headers: {
+        "Content-Type": "text/csv; charset=utf-8",
+        "Content-Disposition": `attachment; filename="femwell-audit-logs-${new Date().toISOString().slice(0, 10)}.csv"`,
+      },
+    })
+  }
+
+  if (type === "sessions") {
+    const filter = searchParams.get("filter") || "all"
+    const where: Record<string, unknown> = {}
+    if (filter === "active") where.revoked = false
+    if (filter === "revoked") where.revoked = true
+    const sessions = await db.authSession.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      include: { user: { select: { id: true, email: true, name: true } } },
+    })
+    const headers = ["id", "userId", "userName", "userEmail", "token", "deviceInfo", "ipAddress", "location", "createdAt", "expiresAt", "revoked", "revokedAt", "revokedReason"]
+    const lines = [headers.join(",")]
+    for (const s of sessions) {
+      const row: Record<string, unknown> = {
+        id: s.id, userId: s.userId, userName: s.user?.name, userEmail: s.user?.email,
+        token: s.token, deviceInfo: s.deviceInfo, ipAddress: s.ipAddress, location: s.location,
+        createdAt: s.createdAt, expiresAt: s.expiresAt, revoked: s.revoked, revokedAt: s.revokedAt, revokedReason: s.revokedReason,
+      }
+      lines.push(headers.map((h) => escape(row[h])).join(","))
+    }
+    const csv = lines.join("\n")
+    return new NextResponse(csv, {
+      headers: {
+        "Content-Type": "text/csv; charset=utf-8",
+        "Content-Disposition": `attachment; filename="femwell-sessions-${new Date().toISOString().slice(0, 10)}.csv"`,
       },
     })
   }

@@ -233,6 +233,39 @@ Unresolved / next-phase recommendations:
 - Consider adding export for audit logs and sessions (currently only users + subscriptions have CSV export).
 - Add a dashboard "system health" mini-widget showing DB size and uptime.
 
+---
+Task ID: 8 (cron review round 7)
+Agent: Z.ai Code (cron webDevReview)
+Task: Periodic QA + add CSV export for audit-logs/sessions, dashboard system health widget, select-all-matching bulk mode.
+
+Work Log:
+- Reviewed worklog (Tasks 1-7). Project had 10 sections + 8 power-user features. No known bugs.
+- QA pass via agent-browser: all 10 views render, console clean, lint clean. Project is stable.
+- **New: CSV export for Audit Logs + Sessions** — Extended `/api/admin/export` to support `type=audit-logs` (all audit log entries) and `type=sessions` (with filter param for active/revoked/all). Added "Export CSV" buttons to both the Audit Logs timeline header and the Sessions view header. Audit logs export includes: id, adminId, adminName, action, targetType, targetId, targetLabel, details, ipAddress, createdAt. Sessions export includes: id, userId, userName, userEmail, token, deviceInfo, ipAddress, location, createdAt, expiresAt, revoked, revokedAt, revokedReason. Verified: both exports return 200 and download CSV files.
+- **New: Dashboard System Health mini-widget** (`src/components/admin/system-health-widget.tsx`). Added to the dashboard's right column (below "Needs attention"). Shows: status indicator (green "Operational" with pulsing dot, or amber "Maintenance"), 3 mini-stats (total DB records, table count, "SQLite" DB type), and a "Live" badge. Clicking the card navigates to the full System view. Includes skeleton loaders. Verified via VLM: widget renders with Records/Tables/SQLite mini-stats.
+- **New: "Select all matching" bulk mode for Users** — Added `/api/admin/users/ids` endpoint that returns all matching user IDs (across all pages) for the current filter combination. When all users on the current page are selected AND there are more users on other pages, a "Select all N matching" link appears in the bulk action bar. Clicking it fetches all matching IDs and selects them. The selected count shows "(all matching)" indicator. Filters changing resets the selection. Verified: selected all 15 on page 1, clicked "Select all 48 matching", got "48 selected (all matching)".
+- Lint clean (0 errors / 0 warnings). Dev server stable, all routes 200, no console errors.
+
+Stage Summary:
+- Admin console now has **10 sections + 9 power-user features** (command palette, global search, notification center, bulk actions/CSV with select-all-matching, Danger Zone, full server-side export for all entities, password-change flow, user impersonation, saved filters, keyboard help, audit leaderboard).
+- New: CSV export for audit-logs + sessions, dashboard system health widget, select-all-matching bulk mode.
+- All new features browser-verified: audit-logs export (200), sessions export (200), system health widget renders on dashboard, "Select all 48 matching" selects all users across pages.
+- VLM confirmed dashboard with all 6 components (banner, stat cards, charts, needs attention, system health, activity widgets) renders cleanly.
+
+Current project status assessment:
+- The console is production-grade stable and feature-rich. 10 management sections, 9 power-user features, full CRUD, bulk operations with select-all-matching, CSV export for all 4 data entities (users, subscriptions, audit-logs, sessions), analytics with cohort retention + revenue forecast, system health, danger zone, command palette, global search, notification center, self-service password management, user impersonation, saved filters, and keyboard shortcuts.
+- No known bugs. Lint clean. No console errors. All API routes return 200.
+- The codebase is well-organized and maintainable.
+
+Unresolved / next-phase recommendations:
+- Add 2FA (TOTP) for super_admin accounts.
+- Add email notifications when an admin bans a user or refunds a subscription.
+- Add a LoginEvent table for true retention tracking.
+- Wire the impersonation token to actually set a cookie and redirect to the end-user app.
+- Consider adding a "recently active users" count to the system health widget.
+- Add a bulk-action progress indicator for large selections (currently the bulk action runs sequentially).
+
+
 
 
 

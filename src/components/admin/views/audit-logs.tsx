@@ -5,13 +5,14 @@ import { useEffect, useState } from "react"
 import {
   ScrollText, ChevronLeft, ChevronRight, User, CreditCard, MonitorSmartphone,
   Megaphone, Settings, ShieldCheck, LogIn, LogOut, UserCog, Loader2,
-  Trophy, BarChart3,
+  Trophy, BarChart3, Download,
 } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Skeleton } from "@/components/ui/skeleton"
+import { toast } from "sonner"
 import { adminApi } from "@/lib/admin-api"
 import { cn, formatDateTime, timeAgo, initials } from "@/lib/utils"
 
@@ -187,7 +188,18 @@ export function AuditLogsView() {
         <CardContent className="p-0">
           <div className="px-4 py-3 border-b border-border flex items-center justify-between">
             <p className="text-sm font-medium flex items-center gap-2"><ShieldCheck className="size-4 text-primary" /> Action history</p>
-            <p className="text-xs text-muted-foreground">{total} events</p>
+            <div className="flex items-center gap-3">
+              <p className="text-xs text-muted-foreground">{total} events</p>
+              <Button variant="outline" size="sm" onClick={() => {
+                const a = document.createElement("a")
+                a.href = adminApi.exportUrl("audit-logs")
+                a.download = ""
+                document.body.appendChild(a); a.click(); document.body.removeChild(a)
+                toast.success("Exporting audit logs…")
+              }} title="Export all audit logs to CSV">
+                <Download className="size-3.5" /> Export CSV
+              </Button>
+            </div>
           </div>
 
           {loading ? (

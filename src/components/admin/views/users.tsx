@@ -100,6 +100,8 @@ export function UsersView({ openUserId, onOpenUserConsumed }: { openUserId?: str
   const [refreshKey, setRefreshKey] = useState(0)
   // Bulk selection
   const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [allMatchingSelected, setAllMatchingSelected] = useState(false)
+  const [fetchingAllIds, setFetchingAllIds] = useState(false)
   // Saved filters
   const { filters: savedFilters, add: addSavedFilter, remove: removeSavedFilter } = useSavedFilters()
   const [showSaveName, setShowSaveName] = useState(false)
@@ -145,7 +147,7 @@ export function UsersView({ openUserId, onOpenUserConsumed }: { openUserId?: str
     return () => clearTimeout(t)
   }, [search])
 
-  useEffect(() => { setPage(1) }, [status, subStatus, tier, provider])
+  useEffect(() => { setPage(1); setSelected(new Set()); setAllMatchingSelected(false) }, [status, subStatus, tier, provider])
 
   function refresh() { setRefreshKey((k) => k + 1) }
 
@@ -161,6 +163,20 @@ export function UsersView({ openUserId, onOpenUserConsumed }: { openUserId?: str
       if (s.size === users.length) return new Set()
       return new Set(users.map((u) => u.id))
     })
+    setAllMatchingSelected(false)
+  }
+  async function selectAllMatching() {
+    setFetchingAllIds(true)
+    try {
+      const data = await adminApi.userIds({ search, status, subStatus, tier, provider }) as { ids: string[]; total: number }
+      setSelected(new Set(data.ids))
+      setAllMatchingSelected(true)
+      toast.success(`Selected all ${data.total} matching users`)
+    } catch (e) {
+      toast.error("Failed to fetch all matching users")
+    } finally {
+      setFetchingAllIds(false)
+    }
   }
   async function bulkStatus(action: "active" | "suspended" | "banned") {
     if (selected.size === 0) return
@@ -310,9 +326,21 @@ export function UsersView({ openUserId, onOpenUserConsumed }: { openUserId?: str
 
       {/* Bulk action bar */}
       {selected.size > 0 && (
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 px-4 py-2.5">
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 px-4 py-2.5 animate-fade-in">
           <UsersIcon className="size-4 text-primary" />
-          <span className="text-sm font-medium">{selected.size} selected</span>
+          <span className="text-sm font-medium">
+            {selected.size} selected
+            {allMatchingSelected && <span className="text-primary ml-1">(all matching)</span>}
+          </span>
+          {!allMatchingSelected && selected.size === users.length && total > users.length && (
+            <button
+              onClick={selectAllMatching}
+              disabled={fetchingAllIds}
+              className="text-xs text-primary hover:underline font-medium disabled:opacity-50"
+            >
+              {fetchingAllIds ? "Fetching…" : `Select all ${total} matching`}
+            </button>
+          )}
           <div className="h-4 w-px bg-border mx-1" />
           <Button size="sm" variant="outline" onClick={() => bulkStatus("active")}>
             <UserCheck className="size-3.5 text-emerald-500" /> Activate
@@ -328,7 +356,7 @@ export function UsersView({ openUserId, onOpenUserConsumed }: { openUserId?: str
             <Download className="size-3.5" /> Export selected
           </Button>
           <div className="flex-1" />
-          <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
+          <Button size="sm" variant="ghost" onClick={() => { setSelected(new Set()); setAllMatchingSelected(false) }}>
             <X className="size-3.5" /> Clear
           </Button>
         </div>

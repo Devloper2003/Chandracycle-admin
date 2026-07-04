@@ -133,7 +133,13 @@ export const adminApi = {
 
   search: (q: string) => api(`/api/admin/search?q=${encodeURIComponent(q)}`),
 
-  exportUrl: (type: "users" | "subscriptions", params: Record<string, string> = {}) => {
+  userIds: (params: Record<string, string | number>) => {
+    const q = new URLSearchParams()
+    Object.entries(params).forEach(([k, v]) => q.set(k, String(v)))
+    return api(`/api/admin/users/ids?${q.toString()}`)
+  },
+
+  exportUrl: (type: "users" | "subscriptions" | "audit-logs" | "sessions", params: Record<string, string> = {}) => {
     const q = new URLSearchParams({ type, ...params })
     return `/api/admin/export?${q.toString()}`
   },
