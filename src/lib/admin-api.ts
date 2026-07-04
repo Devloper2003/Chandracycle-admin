@@ -65,6 +65,7 @@ export const adminApi = {
 
   stats: () => api("/api/admin/stats"),
   analytics: () => api("/api/admin/analytics"),
+  system: () => api("/api/admin/system"),
 
   users: (params: Record<string, string | number>) => {
     const q = new URLSearchParams()

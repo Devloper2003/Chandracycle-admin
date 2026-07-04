@@ -6,7 +6,7 @@ import {
   Search, Filter, ChevronLeft, ChevronRight, Loader2, MoreHorizontal,
   UserCheck, Ban, AlertTriangle, Trash2, Crown, Clock, Mail, Phone,
   MapPin, Calendar, KeyRound, CreditCard, ShieldAlert, Play, Pause,
-  Plus, X, FileText, Download, Users as UsersIcon,
+  Plus, X, FileText, Download, Users as UsersIcon, History, ScrollText,
 } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -57,6 +57,28 @@ function downloadCsv(filename: string, csv: string) {
   a.click()
   document.body.removeChild(a)
   URL.revokeObjectURL(url)
+}
+
+// Past-tense labels for actions (avoid "suspendd", "band", "deactivated" mismatches)
+const ACCOUNT_ACTION_LABELS: Record<string, string> = {
+  activate: "activated",
+  suspend: "suspended",
+  ban: "banned",
+  active: "activated",
+  suspended: "suspended",
+  banned: "banned",
+}
+const SUB_ACTION_LABELS: Record<string, string> = {
+  activate: "activated",
+  deactivate: "deactivated",
+  extend: "extended",
+  change_plan: "plan changed",
+}
+function accountLabel(action: string): string {
+  return ACCOUNT_ACTION_LABELS[action] || `${action}d`
+}
+function subLabel(action: string): string {
+  return SUB_ACTION_LABELS[action] || `${action}d`
 }
 
 export function UsersView({ openUserId, onOpenUserConsumed }: { openUserId?: string | null; onOpenUserConsumed?: () => void }) {
@@ -133,7 +155,7 @@ export function UsersView({ openUserId, onOpenUserConsumed }: { openUserId?: str
         ok++
       } catch { /* */ }
     }
-    toast.success(`${ok} user${ok !== 1 ? "s" : ""} ${action}`)
+    toast.success(`${ok} user${ok !== 1 ? "s" : ""} ${accountLabel(action)}`)
     setSelected(new Set())
     refresh()
   }
@@ -248,7 +270,7 @@ export function UsersView({ openUserId, onOpenUserConsumed }: { openUserId?: str
       <Card>
         <CardContent className="p-0">
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full text-sm table-zebra">
               <thead className="border-b border-border bg-muted/40">
                 <tr className="text-left">
                   <th className="w-10 px-3 py-3">
@@ -394,7 +416,7 @@ async function quickAction(u: EndUser, action: "activate" | "suspend" | "ban", r
   const map = { activate: "active", suspend: "suspended", ban: "banned" } as const
   try {
     await adminApi.setUserStatus(u.id, { accountStatus: map[action], banReason: action === "ban" ? "Banned via quick action" : undefined })
-    toast.success(`Account ${action}d`)
+    toast.success(`Account ${accountLabel(action)}`)
     refresh()
   } catch (e) {
     toast.error(e instanceof Error ? e.message : "Action failed")
@@ -404,7 +426,7 @@ async function quickAction(u: EndUser, action: "activate" | "suspend" | "ban", r
 async function quickSub(u: EndUser, action: "activate" | "deactivate", refresh: () => void) {
   try {
     await adminApi.setUserSubscription(u.id, { action, plan: "monthly", tier: "premium" })
-    toast.success(`Subscription ${action}d`)
+    toast.success(`Subscription ${subLabel(action)}`)
     refresh()
   } catch (e) {
     toast.error(e instanceof Error ? e.message : "Action failed")
@@ -415,6 +437,8 @@ function UserDetailDrawer({ userId, onClose, onChanged }: { userId: string | nul
   const [user, setUser] = useState<EndUser | null>(null)
   const [subs, setSubs] = useState<Array<Record<string, unknown>>>([])
   const [sessions, setSessions] = useState<Array<Record<string, unknown>>>([])
+  const [activity, setActivity] = useState<Array<Record<string, unknown>>>([])
+  const [activityLoading, setActivityLoading] = useState(false)
   const [loading, setLoading] = useState(false)
   const [banReason, setBanReason] = useState("")
   const [notes, setNotes] = useState("")
@@ -437,11 +461,21 @@ function UserDetailDrawer({ userId, onClose, onChanged }: { userId: string | nul
       .finally(() => setLoading(false))
   }, [userId])
 
+  // Lazily load activity timeline when the Activity tab is opened
+  useEffect(() => {
+    if (tab !== "activity" || !userId || activity.length > 0) return
+    setActivityLoading(true)
+    adminApi.auditLogs({ targetId: userId, page: 1, pageSize: 30 })
+      .then((d) => setActivity((d as { logs: Array<Record<string, unknown>> }).logs || []))
+      .catch(() => { /* silent */ })
+      .finally(() => setActivityLoading(false))
+  }, [tab, userId, activity.length])
+
   async function doStatus(action: "active" | "suspended" | "banned") {
     if (!user) return
     try {
       await adminApi.setUserStatus(user.id, { accountStatus: action, banReason: action === "banned" ? banReason : undefined, notes })
-      toast.success(`Account marked ${action}`)
+      toast.success(`Account ${accountLabel(action)}`)
       onChanged()
       onClose()
     } catch (e) {
@@ -453,7 +487,7 @@ function UserDetailDrawer({ userId, onClose, onChanged }: { userId: string | nul
     if (!user) return
     try {
       await adminApi.setUserSubscription(user.id, { action, plan: "monthly", tier: "premium", days: Number(extendDays), ...extra })
-      toast.success(action === "extend" ? "Subscription extended" : `Subscription ${action}d`)
+      toast.success(`Subscription ${subLabel(action)}`)
       onChanged()
       const u = await adminApi.user(user.id) as { user: EndUser }
       setUser(u.user)
@@ -535,10 +569,11 @@ function UserDetailDrawer({ userId, onClose, onChanged }: { userId: string | nul
         {!loading && user && (
           <div className="px-6 py-5 space-y-5">
             <Tabs value={tab} onValueChange={setTab}>
-              <TabsList className="grid w-full grid-cols-4">
+              <TabsList className="grid w-full grid-cols-5">
                 <TabsTrigger value="overview">Overview</TabsTrigger>
                 <TabsTrigger value="subscription">Subscription</TabsTrigger>
                 <TabsTrigger value="sessions">Sessions</TabsTrigger>
+                <TabsTrigger value="activity">Activity</TabsTrigger>
                 <TabsTrigger value="manage">Manage</TabsTrigger>
               </TabsList>
 
@@ -645,6 +680,52 @@ function UserDetailDrawer({ userId, onClose, onChanged }: { userId: string | nul
                         )}
                       </div>
                     ))}
+                  </div>
+                )}
+              </TabsContent>
+
+              {/* Activity */}
+              <TabsContent value="activity" className="space-y-3 mt-4">
+                <div className="flex items-center justify-between mb-1">
+                  <p className="text-sm font-semibold flex items-center gap-2"><History className="size-4 text-primary" /> Action history for this user</p>
+                  <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => { setActivity([]) }}>
+                    <ScrollText className="size-3.5" /> Refresh
+                  </Button>
+                </div>
+                {activityLoading ? (
+                  <div className="flex justify-center py-8"><Loader2 className="size-5 animate-spin text-muted-foreground" /></div>
+                ) : activity.length === 0 ? (
+                  <div className="py-10 text-center text-muted-foreground">
+                    <History className="size-8 mx-auto opacity-30 mb-2" />
+                    <p className="text-sm">No activity recorded for this user yet.</p>
+                  </div>
+                ) : (
+                  <div className="relative space-y-0 before:absolute before:left-3.5 before:top-2 before:bottom-2 before:w-px before:bg-border">
+                    {activity.map((log) => {
+                      const action = log.action as string
+                      const isNegative = /ban|cancel|refund|suspend|deactivate|revoke|delete/.test(action)
+                      const isPositive = /activate|create|login/.test(action) && !isNegative
+                      return (
+                        <div key={log.id as string} className="relative flex gap-3 py-2.5 pl-0">
+                          <div className={cn(
+                            "relative z-10 flex size-7 items-center justify-center rounded-full ring-4 ring-background shrink-0",
+                            isNegative ? "bg-rose-500/15 text-rose-500" : isPositive ? "bg-emerald-500/15 text-emerald-500" : "bg-muted text-muted-foreground"
+                          )}>
+                            <span className="size-2 rounded-full bg-current" />
+                          </div>
+                          <div className="flex-1 min-w-0 pb-1">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="text-sm font-medium">{log.adminName as string || "System"}</span>
+                              <Badge variant="outline" className="text-[10px] font-mono">{action}</Badge>
+                            </div>
+                            {log.details && (
+                              <p className="text-xs text-muted-foreground mt-0.5">{log.details as string}</p>
+                            )}
+                            <p className="text-[11px] text-muted-foreground mt-0.5">{formatDateTime(log.createdAt as string)} · {timeAgo(log.createdAt as string)}</p>
+                          </div>
+                        </div>
+                      )
+                    })}
                   </div>
                 )}
               </TabsContent>

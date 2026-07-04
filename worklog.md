@@ -60,3 +60,41 @@ Unresolved / next-phase recommendations:
 - Add a revenue forecast / cohort retention grid to the Analytics view.
 - Consider dark/light theme persistence is already handled by next-themes; could add a "system" auto option in the palette.
 
+---
+Task ID: 3 (cron review round 2)
+Agent: Z.ai Code (cron webDevReview)
+Task: Periodic QA + finish in-progress toast grammar fix + add new features (per-user Activity tab, System/Health view, admin profile dropdown) and styling polish.
+
+Work Log:
+- Reviewed worklog (Tasks 1 & 2). Found that round 2 had started a toast grammar fix (`actionLabel` helper added to subscriptions.tsx) but users.tsx was NOT yet fixed — `Account ${action}d` and `Subscription ${action}d` produced "suspendd", "band", "refundd", "deactivated"(missing) etc. No Task ID 3 entry existed.
+- **Finished toast grammar fix in users.tsx**: Added `ACCOUNT_ACTION_LABELS` + `SUB_ACTION_LABELS` maps and `accountLabel()`/`subLabel()` helpers. Fixed all 4 toast call sites: `quickAction`, `quickSub`, `bulkStatus`, `doStatus`, `doSub`. Now produces "Account suspended", "Account banned", "Subscription deactivated", "Subscription plan changed", etc.
+- **QA pass** via agent-browser: login → Subscriptions → Issue refund → toast now correctly says "Subscription refunded" (was "Subscription refundd"). Console clean throughout. Tested empty-state search, pagination, user drawer tabs — all pass.
+- **Enhanced audit-logs API** (`/api/admin/audit-logs`): added support for filtering by `targetId`, `targetType`, `action` (contains), `adminId` query params. This enables the per-user activity timeline.
+- **New: Per-user Activity timeline tab** in the user detail drawer. The drawer now has 5 tabs (Overview / Subscription / Sessions / Activity / Manage). The Activity tab lazily loads the audit log filtered by `targetId=<userId>` and renders a vertical timeline with colored dots (red for negative actions like ban/cancel/refund, green for positive like activate/create, muted for neutral). Each entry shows admin name + action badge + details + relative/absolute timestamp. Has a Refresh button and an empty state.
+- **New: System/Health view** (`src/components/admin/views/system.tsx` + `/api/admin/system` endpoint). 10th nav item under "Control". Shows: (1) status banner (green "All Systems Operational" or amber "Maintenance Mode Active" with pulse dot), (2) 4 KPI cards (total DB records, table count, features enabled, admin count), (3) DB tables grid with per-table counts + breakdowns (active/banned/suspended etc.), (4) Configuration summary panel (maintenance mode, signups, trial days, monthly/yearly price, GST, currency), (5) Feature flags grid with toggle indicators, (6) Recent admin activity list (last 5 admins with role + last login). Cross-links to Settings/Admins/Audit Logs.
+- **New: Admin profile dropdown** replacing the bare admin chip + sign-out button in the topbar. Clicking the avatar chip opens a rich dropdown with: header (avatar, name, email, role badge), quick-nav group (Admin Team, System Health, Audit Logs), theme toggle, and a destructive Sign-out item. The trigger has a focus ring and chevron indicator.
+- **Styling polish**: Added `table-zebra` utility (alternating row backgrounds) — applied to Users and Subscriptions tables. Added global `:focus-visible` ring for accessibility. Added `scroll-behavior: smooth`. Added `animate-slide-in-right` and `pulse-ring` animation utilities. Sidebar System nav item added with `Server` icon.
+- **Command palette** updated: added System to the nav list (shortcut `G Y`).
+- Lint clean (0 errors / 0 warnings). Dev server stable, all routes 200, no console errors.
+
+Stage Summary:
+- Admin console now has **10 sections** (added System/Health) + 3 power-user features (command palette, notification center, bulk actions/CSV) + enhanced user drawer (Activity tab) + rich profile dropdown.
+- All new features browser-verified: refund toast grammar fixed ("Subscription refunded"), Activity tab loads per-user audit timeline, System view renders all 6 panels (status/KPIs/DB/config/flags/admins), profile dropdown opens with quick-nav + theme + sign-out, zebra-striped tables confirmed.
+- VLM confirmed System view, Activity tab, zebra users table, and dashboard v4 all render cleanly with no layout bugs.
+- Accessibility: improved focus rings globally.
+
+Current project status assessment:
+- The console is feature-rich and stable. 10 management sections, full CRUD on users/subscriptions/announcements/admins, bulk operations, CSV export, command palette, notification center, analytics deep-dive, and system health monitoring.
+- No known bugs. Lint clean. No console errors. All API routes return 200.
+- The codebase is well-organized: API routes under `/api/admin/*`, views under `src/components/admin/views/`, shared helpers in `src/lib/`.
+
+Unresolved / next-phase recommendations:
+- Persist the admin session in a DB-backed `AdminSession` table (currently in-memory) for multi-instance durability.
+- Add 2FA for super_admin and an admin password-change flow.
+- Add a revenue forecast / cohort retention grid to the Analytics view.
+- The bulk-action bar operates on the current page only; add a "select all matching filter" mode.
+- CSV export is page-scoped; add a server-side full-export endpoint for large datasets.
+- Add dark/light "system" auto option to the command palette.
+- Consider adding a "Settings → Danger Zone" for destructive global actions (reset demo data, clear audit logs older than N days).
+
+

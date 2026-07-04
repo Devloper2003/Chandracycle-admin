@@ -6,13 +6,16 @@ import {
   LayoutDashboard, Users, CreditCard, MonitorSmartphone, Megaphone,
   Settings as SettingsIcon, ScrollText, UserCog, HeartPulse, LogOut,
   Menu, X, Moon, Sun, Search, ChevronRight, Bell, Command as CommandIcon,
-  TrendingUp,
+  TrendingUp, Server,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Sheet, SheetContent } from "@/components/ui/sheet"
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, DropdownMenuLabel, DropdownMenuGroup,
+} from "@/components/ui/dropdown-menu"
 import { useTheme } from "next-themes"
 import { cn, initials, timeAgo } from "@/lib/utils"
 import { adminApi, type AdminUser } from "@/lib/admin-api"
@@ -27,12 +30,13 @@ import { AnnouncementsView } from "@/components/admin/views/announcements"
 import { SettingsView } from "@/components/admin/views/settings"
 import { AuditLogsView } from "@/components/admin/views/audit-logs"
 import { AdminsView } from "@/components/admin/views/admins"
+import { SystemView } from "@/components/admin/views/system"
 import { CommandPalette } from "@/components/admin/command-palette"
 import { NotificationCenter } from "@/components/admin/notification-center"
 
 export type ViewKey =
   | "dashboard" | "analytics" | "users" | "subscriptions" | "sessions"
-  | "announcements" | "settings" | "audit-logs" | "admins"
+  | "announcements" | "settings" | "audit-logs" | "admins" | "system"
 
 const navGroups: Array<{
   label: string
@@ -60,6 +64,7 @@ const navGroups: Array<{
       { key: "settings", label: "Site Settings", icon: SettingsIcon, description: "Features & pricing" },
       { key: "admins", label: "Admin Team", icon: UserCog, description: "Admin accounts" },
       { key: "audit-logs", label: "Audit Logs", icon: ScrollText, description: "Action history" },
+      { key: "system", label: "System", icon: Server, description: "DB, health & feature flags" },
     ],
   },
 ]
@@ -193,22 +198,63 @@ export function AdminApp({ admin, onLogout }: { admin: AdminUser; onLogout: () =
             {mounted && theme === "dark" ? <Sun className="size-4.5" /> : <Moon className="size-4.5" />}
           </Button>
 
-          {/* Admin chip */}
-          <div className="flex items-center gap-2.5 rounded-full border border-border bg-card pl-1 pr-3 py-1">
-            <Avatar className="size-7">
-              <AvatarFallback className="bg-primary/15 text-primary text-xs font-semibold">
-                {admin.avatar || initials(admin.name)}
-              </AvatarFallback>
-            </Avatar>
-            <div className="hidden sm:flex flex-col leading-tight">
-              <span className="text-xs font-medium">{admin.name}</span>
-              <span className="text-[10px] text-muted-foreground capitalize">{admin.role.replace("_", " ")}</span>
-            </div>
-          </div>
-
-          <Button variant="ghost" size="icon" onClick={handleLogout} title="Sign out">
-            <LogOut className="size-4.5" />
-          </Button>
+          {/* Admin profile dropdown */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button className="flex items-center gap-2.5 rounded-full border border-border bg-card pl-1 pr-2.5 py-1 hover:bg-muted/50 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <Avatar className="size-7">
+                  <AvatarFallback className="bg-primary/15 text-primary text-xs font-semibold">
+                    {admin.avatar || initials(admin.name)}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="hidden sm:flex flex-col leading-tight text-left">
+                  <span className="text-xs font-medium">{admin.name}</span>
+                  <span className="text-[10px] text-muted-foreground capitalize">{admin.role.replace("_", " ")}</span>
+                </div>
+                <ChevronRight className="hidden sm:block size-3 text-muted-foreground rotate-90" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-64 p-0">
+              {/* Header */}
+              <div className="flex items-center gap-3 px-3 py-3 border-b border-border">
+                <Avatar className="size-10">
+                  <AvatarFallback className="bg-primary/15 text-primary text-sm font-semibold">
+                    {admin.avatar || initials(admin.name)}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-semibold truncate">{admin.name}</p>
+                  <p className="text-xs text-muted-foreground truncate">{admin.email}</p>
+                </div>
+                <Badge variant="outline" className="capitalize text-[10px] bg-primary/10 text-primary border-primary/30">
+                  {admin.role === "super_admin" ? "★ Super" : admin.role}
+                </Badge>
+              </div>
+              <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-muted-foreground px-3 py-1.5">Quick navigation</DropdownMenuLabel>
+              <DropdownMenuGroup>
+                <DropdownMenuItem onClick={() => setView("admins")}>
+                  <UserCog className="size-4" /> Admin Team
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setView("system")}>
+                  <Server className="size-4" /> System Health
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setView("audit-logs")}>
+                  <ScrollText className="size-4" /> Audit Logs
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuGroup>
+                <DropdownMenuItem onClick={toggleTheme}>
+                  {mounted && theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
+                  <span>Toggle {mounted && theme === "dark" ? "light" : "dark"} mode</span>
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={handleLogout} className="text-rose-500 focus:text-rose-500 focus:bg-rose-500/10">
+                <LogOut className="size-4" /> Sign out
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </header>
 
         {/* Content */}
@@ -229,6 +275,7 @@ export function AdminApp({ admin, onLogout }: { admin: AdminUser; onLogout: () =
           {view === "settings" && <SettingsView />}
           {view === "admins" && <AdminsView currentAdmin={admin} />}
           {view === "audit-logs" && <AuditLogsView />}
+          {view === "system" && <SystemView onNavigate={setView} />}
         </main>
 
         {/* Footer */}
