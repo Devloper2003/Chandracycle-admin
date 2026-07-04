@@ -131,6 +131,9 @@ export const adminApi = {
 
   recentUsers: () => api("/api/admin/recent-users"),
 
+  mySessions: () => api("/api/admin/my-sessions"),
+  revokeOtherSessions: () => api("/api/admin/my-sessions", { method: "DELETE" }),
+
   search: (q: string) => api(`/api/admin/search?q=${encodeURIComponent(q)}`),
 
   userIds: (params: Record<string, string | number>) => {

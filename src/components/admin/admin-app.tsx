@@ -36,6 +36,7 @@ import { NotificationCenter } from "@/components/admin/notification-center"
 import { ChangePasswordDialog } from "@/components/admin/change-password-dialog"
 import { GlobalSearch } from "@/components/admin/global-search"
 import { KeyboardHelp } from "@/components/admin/keyboard-help"
+import { MySessionsDialog } from "@/components/admin/my-sessions-dialog"
 
 export type ViewKey =
   | "dashboard" | "analytics" | "users" | "subscriptions" | "sessions"
@@ -79,6 +80,7 @@ export function AdminApp({ admin, onLogout }: { admin: AdminUser; onLogout: () =
   const [openUserId, setOpenUserId] = useState<string | null>(null)
   const [pwdOpen, setPwdOpen] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
+  const [sessionsOpen, setSessionsOpen] = useState(false)
   const { theme, setTheme } = useTheme()
   const [mounted, setMounted] = useState(false)
   React.useEffect(() => setMounted(true), [])
@@ -266,6 +268,9 @@ export function AdminApp({ admin, onLogout }: { admin: AdminUser; onLogout: () =
                 <DropdownMenuItem onClick={() => setPwdOpen(true)}>
                   <KeyRound className="size-4" /> Change password
                 </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setSessionsOpen(true)}>
+                  <MonitorSmartphone className="size-4" /> My sessions
+                </DropdownMenuItem>
               </DropdownMenuGroup>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={handleLogout} className="text-rose-500 focus:text-rose-500 focus:bg-rose-500/10">
@@ -320,6 +325,9 @@ export function AdminApp({ admin, onLogout }: { admin: AdminUser; onLogout: () =
 
       {/* Keyboard shortcuts help */}
       <KeyboardHelp open={helpOpen} onOpenChange={setHelpOpen} onNavigate={setView} />
+
+      {/* My sessions dialog */}
+      <MySessionsDialog open={sessionsOpen} onOpenChange={setSessionsOpen} />
     </div>
   )
 }

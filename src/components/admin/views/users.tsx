@@ -102,6 +102,7 @@ export function UsersView({ openUserId, onOpenUserConsumed }: { openUserId?: str
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [allMatchingSelected, setAllMatchingSelected] = useState(false)
   const [fetchingAllIds, setFetchingAllIds] = useState(false)
+  const [bulkProgress, setBulkProgress] = useState<{ action: string; current: number; total: number; ok: number } | null>(null)
   // Saved filters
   const { filters: savedFilters, add: addSavedFilter, remove: removeSavedFilter } = useSavedFilters()
   const [showSaveName, setShowSaveName] = useState(false)
@@ -181,15 +182,20 @@ export function UsersView({ openUserId, onOpenUserConsumed }: { openUserId?: str
   async function bulkStatus(action: "active" | "suspended" | "banned") {
     if (selected.size === 0) return
     const ids = Array.from(selected)
+    const total = ids.length
     let ok = 0
-    for (const id of ids) {
+    setBulkProgress({ action: accountLabel(action), current: 0, total, ok: 0 })
+    for (let i = 0; i < ids.length; i++) {
       try {
-        await adminApi.setUserStatus(id, { accountStatus: action, banReason: action === "banned" ? "Bulk action" : undefined })
+        await adminApi.setUserStatus(ids[i], { accountStatus: action, banReason: action === "banned" ? "Bulk action" : undefined })
         ok++
       } catch { /* */ }
+      setBulkProgress({ action: accountLabel(action), current: i + 1, total, ok })
     }
+    setBulkProgress(null)
     toast.success(`${ok} user${ok !== 1 ? "s" : ""} ${accountLabel(action)}`)
     setSelected(new Set())
+    setAllMatchingSelected(false)
     refresh()
   }
   function exportCsv(scope: "all" | "selected") {
@@ -504,7 +510,43 @@ export function UsersView({ openUserId, onOpenUserConsumed }: { openUserId?: str
 
       {/* Create dialog */}
       <CreateUserDialog open={showCreate} onOpenChange={setShowCreate} onCreated={refresh} />
+
+      {/* Bulk action progress dialog */}
+      <BulkProgressDialog progress={bulkProgress} />
     </div>
+  )
+}
+
+function BulkProgressDialog({ progress }: { progress: { action: string; current: number; total: number; ok: number } | null }) {
+  if (!progress) return null
+  const pct = progress.total > 0 ? Math.round((progress.current / progress.total) * 100) : 0
+  return (
+    <Dialog open={!!progress} onOpenChange={() => { /* prevent close */ }}>
+      <DialogContent className="sm:max-w-sm" >
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Loader2 className="size-5 animate-spin text-primary" />
+            Bulk action in progress
+          </DialogTitle>
+          <DialogDescription>
+            {progress.action} {progress.current} of {progress.total} users…
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-3 py-2">
+          <div className="h-2.5 rounded-full bg-muted overflow-hidden">
+            <div
+              className="h-full rounded-full bg-primary transition-all duration-200"
+              style={{ width: `${pct}%` }}
+            />
+          </div>
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
+            <span>{progress.current} / {progress.total} processed</span>
+            <span className="text-emerald-500 font-medium">{progress.ok} succeeded</span>
+          </div>
+          <p className="text-center text-[11px] text-muted-foreground">{pct}% complete</p>
+        </div>
+      </DialogContent>
+    </Dialog>
   )
 }
 
