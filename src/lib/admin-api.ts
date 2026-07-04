@@ -64,6 +64,7 @@ export const adminApi = {
   logout: () => api("/api/admin/logout", { method: "POST" }),
 
   stats: () => api("/api/admin/stats"),
+  analytics: () => api("/api/admin/analytics"),
 
   users: (params: Record<string, string | number>) => {
     const q = new URLSearchParams()

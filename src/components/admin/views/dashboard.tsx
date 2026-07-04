@@ -75,13 +75,36 @@ export function DashboardView({ onNavigate }: { onNavigate: (v: ViewKey) => void
 
   return (
     <div className="space-y-5">
+      {/* Welcome banner */}
+      <div className="relative overflow-hidden rounded-xl border border-primary/20 bg-gradient-to-br from-primary/10 via-primary/5 to-chart-4/10 p-5 animate-fade-in-up">
+        <div className="absolute -right-8 -top-8 size-32 rounded-full bg-primary/10 blur-2xl" />
+        <div className="relative flex items-center justify-between gap-4 flex-wrap">
+          <div>
+            <h2 className="text-lg font-semibold flex items-center gap-2">
+              <span className="text-gradient">FemWell Operations</span>
+              <span className="inline-flex size-2 rounded-full bg-emerald-500 animate-pulse" />
+            </h2>
+            <p className="text-sm text-muted-foreground mt-0.5">All systems operational · {formatNumber(t.totalUsers)} users · {formatCurrency(t.mrr)} MRR</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <button onClick={() => onNavigate("analytics")} className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background/60 px-3 py-1.5 text-sm font-medium hover:bg-background transition-colors">
+              <TrendingUp className="size-4 text-primary" /> View analytics
+            </button>
+            <button onClick={() => onNavigate("users")} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors">
+              <Users className="size-4" /> Manage users
+            </button>
+          </div>
+        </div>
+      </div>
+
       {/* Stat cards */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {cards.map((c) => (
-          <Card key={c.label} className="relative overflow-hidden group hover:shadow-md transition-shadow">
+        {cards.map((c, i) => (
+          <Card key={c.label} className="relative overflow-hidden group card-lift hover:shadow-lg animate-fade-in-up" style={{ animationDelay: `${i * 60}ms` }}>
+            <div className={`absolute inset-x-0 top-0 h-1 ${c.bg}`} />
             <CardContent className="p-5">
               <div className="flex items-start justify-between">
-                <div className={`flex size-10 items-center justify-center rounded-xl ${c.bg} ${c.accent}`}>
+                <div className={`flex size-10 items-center justify-center rounded-xl ${c.bg} ${c.accent} transition-transform group-hover:scale-110`}>
                   <c.icon className="size-5" />
                 </div>
                 <span className={`inline-flex items-center gap-0.5 text-xs font-medium ${c.trendUp ? "text-emerald-500" : "text-rose-500"}`}>

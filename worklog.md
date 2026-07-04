@@ -29,3 +29,34 @@ Unresolved / next-phase recommendations:
 - Wire the SiteSetting feature flags into the actual end-user app (currently stored but the consumer app is separate).
 - Add CSV export for users & subscriptions, and a revenue analytics deep-dive.
 - Add 2FA for super_admin accounts.
+
+---
+Task ID: 2 (cron review round 1)
+Agent: Z.ai Code (cron webDevReview)
+Task: Periodic QA + add new features and styling polish to the FemWell Admin Console.
+
+Work Log:
+- Reviewed worklog (Task 1) — admin console was functional with 8 sections.
+- QA pass via agent-browser: login, announcements create, settings save (incl. maintenance toggle), user quick-action activate — all pass with 200s.
+- **Bug fixed**: Radix accessibility warning `DialogContent requires a DialogTitle` — root cause was the Users view `Sheet` not rendering a `SheetTitle` while the user data was still loading. Added an always-rendered `sr-only` SheetTitle + SheetDescription; the visible heading is now a plain `<p>`. Console is now clean of that warning.
+- **New: Command Palette (⌘K / Ctrl+K)** — `src/components/admin/command-palette.tsx`. Opens via global keyboard shortcut or the topbar "Search or jump to…" button. Supports: page navigation (Go to Dashboard/Analytics/Users/…), live user search (debounced, opens the user detail drawer on select), and quick actions (toggle theme, sign out). Wired into `admin-app.tsx` with a custom-event bridge (`admin:open-user`) so the palette can deep-link into the Users drawer.
+- **New: Notification Center** — `src/components/admin/notification-center.tsx`. Bell icon in the topbar with a live high-priority count badge (pulses red). Dropdown shows the last 12 audit-log entries as a prioritized activity feed (high/medium/low) with per-action icons, auto-refreshes every 30s, and has a "View all activity" link to the Audit Logs view.
+- **New: Bulk user actions + CSV export** — Users table now has a select-all checkbox + per-row checkboxes. When ≥1 row is selected, a sticky bulk-action bar appears (Activate / Suspend / Ban / Export selected / Clear). Added an "Export" button to export the current page to CSV. Implemented `toCsv` + `downloadCsv` helpers. Empty state redesigned with icon + copy.
+- **New: Analytics deep-dive view** — `src/components/admin/views/analytics.tsx` + `/api/admin/analytics` endpoint. 8 KPI cards (ARPU, MRR, ARR, Churn Rate, Trial→Paid conversion, Trialing Now, Active Subs, Total Revenue), Revenue & New-Subs combo chart (area + line on dual axis), Signups vs Premium grouped bar chart, Top Cities leaderboard with premium-rate bars, Active Plan Revenue pie, and Auth Methods breakdown. Added to sidebar nav under "Overview" and to the command palette.
+- **Styling polish**: Added CSS utilities in `globals.css` — `animate-fade-in-up`, `animate-fade-in`, `animate-scale-in`, `card-lift` (hover translateY), `text-gradient`, `scrollbar-thin`. Dashboard now has a gradient welcome banner ("FemWell Operations · All systems operational") with quick-action buttons, stat cards have top accent bars + staggered entrance animations + icon scale-on-hover. Sidebar brand logo now uses a gradient background with a green "online" status dot.
+- Lint clean (0 errors / 0 warnings). Dev server stable, all routes 200, no console errors.
+
+Stage Summary:
+- Admin console now has **9 sections** (added Analytics) + 3 power-user features (command palette, notification center, bulk actions/CSV).
+- All new features browser-verified: ⌘K palette opens & navigates, notification bell shows live feed, bulk-select bar appears on row selection, CSV export downloads file ("Exported 2 users to CSV"), Analytics renders all 8 KPIs + 4 charts.
+- VLM confirmed dashboard (with banner), analytics, and users-bulk screenshots all render cleanly with no layout bugs.
+- Accessibility: fixed the Radix Sheet-title warning.
+
+Unresolved / next-phase recommendations:
+- The bulk-action bar currently operates on the current page only; consider a "select all matching filter" mode.
+- CSV export is page-scoped; add a server-side full export endpoint for large datasets.
+- Persist the admin session in a DB table (currently in-memory) for multi-instance durability.
+- Add 2FA for super_admin and an admin password-change flow.
+- Add a revenue forecast / cohort retention grid to the Analytics view.
+- Consider dark/light theme persistence is already handled by next-themes; could add a "system" auto option in the palette.
+

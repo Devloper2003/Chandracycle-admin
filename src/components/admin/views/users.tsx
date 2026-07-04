@@ -6,7 +6,7 @@ import {
   Search, Filter, ChevronLeft, ChevronRight, Loader2, MoreHorizontal,
   UserCheck, Ban, AlertTriangle, Trash2, Crown, Clock, Mail, Phone,
   MapPin, Calendar, KeyRound, CreditCard, ShieldAlert, Play, Pause,
-  Plus, X, FileText,
+  Plus, X, FileText, Download, Users as UsersIcon,
 } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -28,12 +28,38 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Checkbox } from "@/components/ui/checkbox"
 import { toast } from "sonner"
 import { adminApi, type EndUser } from "@/lib/admin-api"
 import { cn, formatDate, formatDateTime, timeAgo, initials } from "@/lib/utils"
 import { AccountStatusBadge, SubStatusBadge, TierBadge, ProviderBadge } from "@/components/admin/status-badges"
 
-export function UsersView() {
+function toCsv(rows: EndUser[]): string {
+  const headers = ["id", "name", "email", "phone", "city", "country", "authProvider", "accountStatus", "subscriptionTier", "subscriptionStatus", "subscriptionPlan", "subscriptionEnd", "createdAt", "lastLoginAt"]
+  const escape = (v: unknown) => {
+    const s = v === null || v === undefined ? "" : String(v)
+    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
+  }
+  const lines = [headers.join(",")]
+  for (const r of rows) {
+    lines.push(headers.map((h) => escape((r as unknown as Record<string, unknown>)[h])).join(","))
+  }
+  return lines.join("\n")
+}
+
+function downloadCsv(filename: string, csv: string) {
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement("a")
+  a.href = url
+  a.download = filename
+  document.body.appendChild(a)
+  a.click()
+  document.body.removeChild(a)
+  URL.revokeObjectURL(url)
+}
+
+export function UsersView({ openUserId, onOpenUserConsumed }: { openUserId?: string | null; onOpenUserConsumed?: () => void }) {
   const [users, setUsers] = useState<EndUser[]>([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
@@ -47,6 +73,16 @@ export function UsersView() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [showCreate, setShowCreate] = useState(false)
   const [refreshKey, setRefreshKey] = useState(0)
+  // Bulk selection
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+
+  // React to external "open user" requests (e.g. from command palette)
+  useEffect(() => {
+    if (openUserId) {
+      setSelectedId(openUserId)
+      onOpenUserConsumed?.()
+    }
+  }, [openUserId, onOpenUserConsumed])
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -73,6 +109,41 @@ export function UsersView() {
   useEffect(() => { setPage(1) }, [status, subStatus, tier, provider])
 
   function refresh() { setRefreshKey((k) => k + 1) }
+
+  function toggleSelect(id: string) {
+    setSelected((s) => {
+      const next = new Set(s)
+      if (next.has(id)) next.delete(id); else next.add(id)
+      return next
+    })
+  }
+  function toggleSelectAll() {
+    setSelected((s) => {
+      if (s.size === users.length) return new Set()
+      return new Set(users.map((u) => u.id))
+    })
+  }
+  async function bulkStatus(action: "active" | "suspended" | "banned") {
+    if (selected.size === 0) return
+    const ids = Array.from(selected)
+    let ok = 0
+    for (const id of ids) {
+      try {
+        await adminApi.setUserStatus(id, { accountStatus: action, banReason: action === "banned" ? "Bulk action" : undefined })
+        ok++
+      } catch { /* */ }
+    }
+    toast.success(`${ok} user${ok !== 1 ? "s" : ""} ${action}`)
+    setSelected(new Set())
+    refresh()
+  }
+  function exportCsv(scope: "all" | "selected") {
+    const rows = scope === "selected" ? users.filter((u) => selected.has(u.id)) : users
+    if (rows.length === 0) { toast.error("No users to export"); return }
+    const csv = toCsv(rows)
+    downloadCsv(`femwell-users-${scope}-${new Date().toISOString().slice(0, 10)}.csv`, csv)
+    toast.success(`Exported ${rows.length} user${rows.length !== 1 ? "s" : ""} to CSV`)
+  }
 
   return (
     <div className="space-y-4">
@@ -132,6 +203,9 @@ export function UsersView() {
               <Button onClick={() => { setSearch(""); setStatus("all"); setSubStatus("all"); setTier("all"); setProvider("all") }} variant="outline" size="icon" title="Reset filters">
                 <X className="size-4" />
               </Button>
+              <Button variant="outline" onClick={() => exportCsv("all")} title="Export current page to CSV">
+                <Download className="size-4" /> Export
+              </Button>
               <Button onClick={() => setShowCreate(true)}>
                 <Plus className="size-4" /> Add user
               </Button>
@@ -144,6 +218,32 @@ export function UsersView() {
         </CardContent>
       </Card>
 
+      {/* Bulk action bar */}
+      {selected.size > 0 && (
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 px-4 py-2.5">
+          <UsersIcon className="size-4 text-primary" />
+          <span className="text-sm font-medium">{selected.size} selected</span>
+          <div className="h-4 w-px bg-border mx-1" />
+          <Button size="sm" variant="outline" onClick={() => bulkStatus("active")}>
+            <UserCheck className="size-3.5 text-emerald-500" /> Activate
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => bulkStatus("suspended")}>
+            <Pause className="size-3.5 text-amber-500" /> Suspend
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => bulkStatus("banned")}>
+            <Ban className="size-3.5 text-rose-500" /> Ban
+          </Button>
+          <div className="h-4 w-px bg-border mx-1" />
+          <Button size="sm" variant="outline" onClick={() => exportCsv("selected")}>
+            <Download className="size-3.5" /> Export selected
+          </Button>
+          <div className="flex-1" />
+          <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
+            <X className="size-3.5" /> Clear
+          </Button>
+        </div>
+      )}
+
       {/* Table */}
       <Card>
         <CardContent className="p-0">
@@ -151,6 +251,13 @@ export function UsersView() {
             <table className="w-full text-sm">
               <thead className="border-b border-border bg-muted/40">
                 <tr className="text-left">
+                  <th className="w-10 px-3 py-3">
+                    <Checkbox
+                      checked={users.length > 0 && selected.size === users.length}
+                      onCheckedChange={toggleSelectAll}
+                      aria-label="Select all"
+                    />
+                  </th>
                   <th className="px-4 py-3 font-medium text-muted-foreground">User</th>
                   <th className="px-4 py-3 font-medium text-muted-foreground hidden md:table-cell">Account</th>
                   <th className="px-4 py-3 font-medium text-muted-foreground">Subscription</th>
@@ -164,18 +271,38 @@ export function UsersView() {
                 {loading && users.length === 0 ? (
                   Array.from({ length: 8 }).map((_, i) => (
                     <tr key={i} className="border-b border-border/50">
-                      <td colSpan={7} className="px-4 py-3"><div className="h-9 animate-pulse rounded bg-muted" /></td>
+                      <td colSpan={8} className="px-4 py-3"><div className="h-9 animate-pulse rounded bg-muted" /></td>
                     </tr>
                   ))
                 ) : users.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-4 py-12 text-center text-muted-foreground">
-                      No users found. Try adjusting filters.
+                    <td colSpan={8} className="px-4 py-16 text-center">
+                      <div className="flex flex-col items-center gap-2 text-muted-foreground">
+                        <UsersIcon className="size-10 opacity-30" />
+                        <p className="font-medium">No users found</p>
+                        <p className="text-xs">Try adjusting your search or filters.</p>
+                      </div>
                     </td>
                   </tr>
                 ) : (
-                  users.map((u) => (
-                    <tr key={u.id} className="border-b border-border/50 hover:bg-muted/30 transition-colors cursor-pointer" onClick={() => setSelectedId(u.id)}>
+                  users.map((u) => {
+                    const isSel = selected.has(u.id)
+                    return (
+                    <tr
+                      key={u.id}
+                      className={cn(
+                        "border-b border-border/50 hover:bg-muted/30 transition-colors cursor-pointer",
+                        isSel && "bg-primary/5 hover:bg-primary/10"
+                      )}
+                      onClick={() => setSelectedId(u.id)}
+                    >
+                      <td className="px-3 py-3" onClick={(e) => e.stopPropagation()}>
+                        <Checkbox
+                          checked={isSel}
+                          onCheckedChange={() => toggleSelect(u.id)}
+                          aria-label={`Select ${u.name || u.email}`}
+                        />
+                      </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
                           <Avatar className="size-9">
@@ -232,7 +359,8 @@ export function UsersView() {
                         </DropdownMenu>
                       </td>
                     </tr>
-                  ))
+                    )
+                  })
                 )}
               </tbody>
             </table>
@@ -373,7 +501,8 @@ function UserDetailDrawer({ userId, onClose, onChanged }: { userId: string | nul
     <Sheet open={!!userId} onOpenChange={(o) => !o && onClose()}>
       <SheetContent className="w-full sm:max-w-2xl overflow-y-auto p-0">
         <SheetHeader className="px-6 pt-6 pb-4 border-b border-border sticky top-0 bg-background z-10">
-          <SheetDescription className="sr-only">User account details</SheetDescription>
+          <SheetTitle className="sr-only">User account details</SheetTitle>
+          <SheetDescription className="sr-only">View and manage this user's account, subscription, sessions and access.</SheetDescription>
           {loading || !user ? (
             <div className="space-y-2">
               <div className="h-6 w-40 animate-pulse rounded bg-muted" />
@@ -387,10 +516,10 @@ function UserDetailDrawer({ userId, onClose, onChanged }: { userId: string | nul
                 </AvatarFallback>
               </Avatar>
               <div className="flex-1 min-w-0">
-                <SheetTitle className="text-lg flex items-center gap-2">
+                <p className="text-lg font-semibold flex items-center gap-2">
                   {user.name || "Unnamed"}
                   {user.subscriptionTier === "premium" && <Crown className="size-4 text-amber-500" />}
-                </SheetTitle>
+                </p>
                 <p className="text-sm text-muted-foreground truncate">{user.email}</p>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   <AccountStatusBadge status={user.accountStatus} />

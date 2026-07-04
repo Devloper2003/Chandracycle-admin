@@ -1,11 +1,12 @@
 "use client"
 
 import * as React from "react"
-import { useState, useMemo } from "react"
+import { useState, useMemo, useEffect, useCallback } from "react"
 import {
   LayoutDashboard, Users, CreditCard, MonitorSmartphone, Megaphone,
   Settings as SettingsIcon, ScrollText, UserCog, HeartPulse, LogOut,
-  Menu, X, Moon, Sun, Search, ChevronRight, Bell,
+  Menu, X, Moon, Sun, Search, ChevronRight, Bell, Command as CommandIcon,
+  TrendingUp,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -18,6 +19,7 @@ import { adminApi, type AdminUser } from "@/lib/admin-api"
 import { toast } from "sonner"
 
 import { DashboardView } from "@/components/admin/views/dashboard"
+import { AnalyticsView } from "@/components/admin/views/analytics"
 import { UsersView } from "@/components/admin/views/users"
 import { SubscriptionsView } from "@/components/admin/views/subscriptions"
 import { SessionsView } from "@/components/admin/views/sessions"
@@ -25,9 +27,11 @@ import { AnnouncementsView } from "@/components/admin/views/announcements"
 import { SettingsView } from "@/components/admin/views/settings"
 import { AuditLogsView } from "@/components/admin/views/audit-logs"
 import { AdminsView } from "@/components/admin/views/admins"
+import { CommandPalette } from "@/components/admin/command-palette"
+import { NotificationCenter } from "@/components/admin/notification-center"
 
 export type ViewKey =
-  | "dashboard" | "users" | "subscriptions" | "sessions"
+  | "dashboard" | "analytics" | "users" | "subscriptions" | "sessions"
   | "announcements" | "settings" | "audit-logs" | "admins"
 
 const navGroups: Array<{
@@ -38,6 +42,7 @@ const navGroups: Array<{
     label: "Overview",
     items: [
       { key: "dashboard", label: "Dashboard", icon: LayoutDashboard, description: "Key metrics & growth charts" },
+      { key: "analytics", label: "Analytics", icon: TrendingUp, description: "Revenue, ARPU, churn & cohorts" },
     ],
   },
   {
@@ -62,6 +67,8 @@ const navGroups: Array<{
 export function AdminApp({ admin, onLogout }: { admin: AdminUser; onLogout: () => void }) {
   const [view, setView] = useState<ViewKey>("dashboard")
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  const [paletteOpen, setPaletteOpen] = useState(false)
+  const [openUserId, setOpenUserId] = useState<string | null>(null)
   const { theme, setTheme } = useTheme()
   const [mounted, setMounted] = useState(false)
   React.useEffect(() => setMounted(true), [])
@@ -73,6 +80,35 @@ export function AdminApp({ admin, onLogout }: { admin: AdminUser; onLogout: () =
     toast.success("Signed out")
     onLogout()
   }
+
+  const toggleTheme = useCallback(() => {
+    setTheme(theme === "dark" ? "light" : "dark")
+  }, [theme, setTheme])
+
+  // Global keyboard shortcuts: Cmd/Ctrl+K opens command palette
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault()
+        setPaletteOpen((o) => !o)
+      }
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [])
+
+  // Listen for "open user" events from the command palette
+  useEffect(() => {
+    function onOpenUser(e: Event) {
+      const id = (e as CustomEvent<string>).detail
+      if (id) {
+        setView("users")
+        setOpenUserId(id)
+      }
+    }
+    window.addEventListener("admin:open-user", onOpenUser as EventListener)
+    return () => window.removeEventListener("admin:open-user", onOpenUser as EventListener)
+  }, [])
 
   const currentNav = useMemo(() => {
     for (const g of navGroups) {
@@ -122,11 +158,36 @@ export function AdminApp({ admin, onLogout }: { admin: AdminUser; onLogout: () =
 
           <div className="flex-1" />
 
+          {/* Search trigger (opens command palette) */}
+          <Button
+            variant="outline"
+            onClick={() => setPaletteOpen(true)}
+            className="hidden md:flex h-9 w-56 lg:w-64 justify-start text-left text-muted-foreground font-normal"
+          >
+            <Search className="size-4" />
+            <span className="flex-1 truncate">Search or jump to…</span>
+            <kbd className="pointer-events-none inline-flex h-5 select-none items-center gap-0.5 rounded border border-border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground">
+              ⌘K
+            </kbd>
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setPaletteOpen(true)}
+            className="md:hidden"
+            title="Search"
+          >
+            <Search className="size-4.5" />
+          </Button>
+
+          {/* Notifications */}
+          <NotificationCenter onOpenAudit={() => setView("audit-logs")} />
+
           {/* Theme toggle */}
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+            onClick={toggleTheme}
             title="Toggle theme"
           >
             {mounted && theme === "dark" ? <Sun className="size-4.5" /> : <Moon className="size-4.5" />}
@@ -160,7 +221,8 @@ export function AdminApp({ admin, onLogout }: { admin: AdminUser; onLogout: () =
           </div>
 
           {view === "dashboard" && <DashboardView onNavigate={setView} />}
-          {view === "users" && <UsersView />}
+          {view === "analytics" && <AnalyticsView />}
+          {view === "users" && <UsersView openUserId={openUserId} onOpenUserConsumed={() => setOpenUserId(null)} />}
           {view === "subscriptions" && <SubscriptionsView />}
           {view === "sessions" && <SessionsView />}
           {view === "announcements" && <AnnouncementsView />}
@@ -172,9 +234,21 @@ export function AdminApp({ admin, onLogout }: { admin: AdminUser; onLogout: () =
         {/* Footer */}
         <footer className="mt-auto border-t border-border bg-card/50 px-4 lg:px-6 py-3 text-xs text-muted-foreground flex flex-wrap items-center justify-between gap-2">
           <span>© {new Date().getFullYear()} FemWell · Operations Console</span>
-          <span>Session: {admin.email} · Last sync {timeAgo(new Date().toISOString())}</span>
+          <span className="flex items-center gap-3">
+            <kbd className="hidden sm:inline-flex h-5 items-center gap-0.5 rounded border border-border bg-muted px-1.5 font-mono text-[10px]">⌘K</kbd>
+            <span>Session: {admin.email} · Last sync {timeAgo(new Date().toISOString())}</span>
+          </span>
         </footer>
       </div>
+
+      {/* Command palette */}
+      <CommandPalette
+        open={paletteOpen}
+        onOpenChange={setPaletteOpen}
+        onNavigate={setView}
+        onToggleTheme={toggleTheme}
+        onLogout={handleLogout}
+      />
     </div>
   )
 }
@@ -191,8 +265,9 @@ function SidebarContent({
     <div className="flex h-full flex-col">
       {/* Brand */}
       <div className="flex h-16 items-center gap-2.5 border-b border-sidebar-border px-5">
-        <div className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm shadow-primary/30">
+        <div className="relative flex size-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-chart-4 text-primary-foreground shadow-sm shadow-primary/30">
           <HeartPulse className="size-5" />
+          <span className="absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full bg-emerald-500 ring-2 ring-sidebar" />
         </div>
         <div className="flex flex-col leading-tight">
           <span className="text-sm font-bold">FemWell</span>
