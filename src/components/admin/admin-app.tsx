@@ -6,7 +6,7 @@ import {
   LayoutDashboard, Users, CreditCard, MonitorSmartphone, Megaphone,
   Settings as SettingsIcon, ScrollText, UserCog, HeartPulse, LogOut,
   Menu, X, Moon, Sun, Search, ChevronRight, Bell, Command as CommandIcon,
-  TrendingUp, Server, KeyRound,
+  TrendingUp, Server, KeyRound, Keyboard as KeyboardIcon,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -35,6 +35,7 @@ import { CommandPalette } from "@/components/admin/command-palette"
 import { NotificationCenter } from "@/components/admin/notification-center"
 import { ChangePasswordDialog } from "@/components/admin/change-password-dialog"
 import { GlobalSearch } from "@/components/admin/global-search"
+import { KeyboardHelp } from "@/components/admin/keyboard-help"
 
 export type ViewKey =
   | "dashboard" | "analytics" | "users" | "subscriptions" | "sessions"
@@ -77,6 +78,7 @@ export function AdminApp({ admin, onLogout }: { admin: AdminUser; onLogout: () =
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [openUserId, setOpenUserId] = useState<string | null>(null)
   const [pwdOpen, setPwdOpen] = useState(false)
+  const [helpOpen, setHelpOpen] = useState(false)
   const { theme, setTheme } = useTheme()
   const [mounted, setMounted] = useState(false)
   React.useEffect(() => setMounted(true), [])
@@ -93,12 +95,17 @@ export function AdminApp({ admin, onLogout }: { admin: AdminUser; onLogout: () =
     setTheme(theme === "dark" ? "light" : "dark")
   }, [theme, setTheme])
 
-  // Global keyboard shortcuts: Cmd/Ctrl+K opens command palette
+  // Global keyboard shortcuts: Cmd/Ctrl+K opens command palette, ? opens help
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault()
         setPaletteOpen((o) => !o)
+      }
+      // "?" opens help (shift+/) — only when not typing in an input
+      if (e.key === "?" && !["INPUT", "TEXTAREA"].includes((e.target as HTMLElement)?.tagName)) {
+        e.preventDefault()
+        setHelpOpen((o) => !o)
       }
     }
     window.addEventListener("keydown", onKey)
@@ -190,9 +197,20 @@ export function AdminApp({ admin, onLogout }: { admin: AdminUser; onLogout: () =
             variant="ghost"
             size="icon"
             onClick={toggleTheme}
-            title="Toggle theme"
+            title="Toggle theme (⌘J)"
           >
             {mounted && theme === "dark" ? <Sun className="size-4.5" /> : <Moon className="size-4.5" />}
+          </Button>
+
+          {/* Keyboard shortcuts help */}
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setHelpOpen(true)}
+            title="Keyboard shortcuts (?)"
+            className="hidden sm:flex"
+          >
+            <KeyboardIcon className="size-4.5" />
           </Button>
 
           {/* Admin profile dropdown */}
@@ -299,6 +317,9 @@ export function AdminApp({ admin, onLogout }: { admin: AdminUser; onLogout: () =
 
       {/* Change password dialog */}
       <ChangePasswordDialog open={pwdOpen} onOpenChange={setPwdOpen} />
+
+      {/* Keyboard shortcuts help */}
+      <KeyboardHelp open={helpOpen} onOpenChange={setHelpOpen} onNavigate={setView} />
     </div>
   )
 }

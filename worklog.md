@@ -200,6 +200,40 @@ Unresolved / next-phase recommendations:
 - Consider adding saved/favorite filters for the Users view.
 - Add a keyboard shortcut help overlay (currently ⌘K opens command palette but there's no discoverability for other shortcuts).
 
+---
+Task ID: 7 (cron review round 6)
+Agent: Z.ai Code (cron webDevReview)
+Task: Periodic QA + add saved filters, keyboard shortcut help, audit-log leaderboard.
+
+Work Log:
+- Reviewed worklog (Tasks 1-6). Project had 10 sections + 7 power-user features. No known bugs.
+- QA pass via agent-browser: all 10 views render, console clean, lint clean. Project is stable.
+- **New: Saved/Favorite Filters for Users view** (`src/hooks/use-saved-filters.ts` + UI in `users.tsx`). A new "Saved:" row below the filter bar shows saved filter chips with a star icon. Users can save the current filter combination (search + status + subStatus + tier + provider) by clicking "Save current", entering a name, and pressing Enter. Filters persist to localStorage. Clicking a saved filter chip applies all its filters instantly. Each chip has a delete (×) button. Verified: saved "Active Users" filter, reloaded page, filter persisted and applied correctly.
+- **New: Keyboard Shortcuts Help overlay** (`src/components/admin/keyboard-help.tsx`). Press `?` (Shift+/) anywhere outside an input to open a help dialog showing all shortcuts: Global (⌘K palette, ? help, ⌘J theme, Esc close) and Navigation (G+D dashboard, G+N analytics, G+U users, G+S subscriptions, G+E sessions, G+A announcements, G+T settings, G+M admins, G+L audit logs, G+Y system). Navigation items are clickable. A keyboard icon button is also added to the topbar for discoverability.
+- **New: Admin Activity Leaderboard + Action Breakdown** in Audit Logs view. Enhanced `/api/admin/audit-logs?stats=true` to return: (1) a leaderboard of admins ranked by total action count (top 6, with medals 🥇🥈🥉 for top 3 and progress bars), (2) an action-type breakdown showing counts by category (user, subscription, session, announcement, settings, admin, danger) with colored bars. Both render above the existing timeline with skeleton loaders and empty states. Verified via VLM: leaderboard shows Super Admin (50) and Support Team (3), action breakdown shows Admin (29), Subscription (8), etc.
+- Lint clean (0 errors / 0 warnings). Dev server stable, all routes 200, no console errors.
+
+Stage Summary:
+- Admin console now has **10 sections + 8 power-user features** (command palette, global search, notification center, bulk actions/CSV, Danger Zone, full server-side export, password-change flow, user impersonation, saved filters, keyboard help, audit leaderboard).
+- New: Saved filters (localStorage-persisted), keyboard shortcuts help overlay (?), audit-log admin leaderboard + action breakdown.
+- All new features browser-verified: saved filter "Active Users" created + persisted across reload + applied on click, keyboard help opens with ? showing all shortcuts, audit leaderboard renders with ranked admins.
+- VLM confirmed saved filters, keyboard help, and audit stats all render cleanly.
+
+Current project status assessment:
+- The console is production-grade stable and feature-rich. 10 management sections, 8 power-user features, full CRUD, bulk operations, CSV export, analytics with cohort retention + revenue forecast, system health, danger zone, command palette, global search, notification center, self-service password management, user impersonation, saved filters, and keyboard shortcuts.
+- No known bugs. Lint clean. No console errors. All API routes return 200.
+- The codebase is well-organized and maintainable.
+
+Unresolved / next-phase recommendations:
+- Add 2FA (TOTP) for super_admin accounts.
+- Add "select all matching filter" mode for bulk user actions (currently page-scoped).
+- Add email notifications when an admin bans a user or refunds a subscription.
+- Add a LoginEvent table for true retention tracking.
+- Wire the impersonation token to actually set a cookie and redirect to the end-user app.
+- Consider adding export for audit logs and sessions (currently only users + subscriptions have CSV export).
+- Add a dashboard "system health" mini-widget showing DB size and uptime.
+
+
 
 
 

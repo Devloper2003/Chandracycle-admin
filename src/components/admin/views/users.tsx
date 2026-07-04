@@ -34,6 +34,8 @@ import { toast } from "sonner"
 import { adminApi, type EndUser } from "@/lib/admin-api"
 import { cn, formatDate, formatDateTime, timeAgo, initials } from "@/lib/utils"
 import { AccountStatusBadge, SubStatusBadge, TierBadge, ProviderBadge } from "@/components/admin/status-badges"
+import { useSavedFilters } from "@/hooks/use-saved-filters"
+import { Bookmark, BookmarkPlus, X as XIcon, Star } from "lucide-react"
 
 function toCsv(rows: EndUser[]): string {
   const headers = ["id", "name", "email", "phone", "city", "country", "authProvider", "accountStatus", "subscriptionTier", "subscriptionStatus", "subscriptionPlan", "subscriptionEnd", "createdAt", "lastLoginAt"]
@@ -98,6 +100,20 @@ export function UsersView({ openUserId, onOpenUserConsumed }: { openUserId?: str
   const [refreshKey, setRefreshKey] = useState(0)
   // Bulk selection
   const [selected, setSelected] = useState<Set<string>>(new Set())
+  // Saved filters
+  const { filters: savedFilters, add: addSavedFilter, remove: removeSavedFilter } = useSavedFilters()
+  const [showSaveName, setShowSaveName] = useState(false)
+  const [saveName, setSaveName] = useState("")
+
+  function applySavedFilter(f: { search: string; status: string; subStatus: string; tier: string; provider: string }) {
+    setSearch(f.search); setStatus(f.status); setSubStatus(f.subStatus); setTier(f.tier); setProvider(f.provider)
+  }
+  function saveCurrentFilter() {
+    if (!saveName.trim()) return
+    addSavedFilter(saveName.trim(), { search, status, subStatus, tier, provider })
+    toast.success(`Filter "${saveName}" saved`)
+    setSaveName(""); setShowSaveName(false)
+  }
 
   // React to external "open user" requests (e.g. from command palette)
   useEffect(() => {
@@ -234,6 +250,57 @@ export function UsersView({ openUserId, onOpenUserConsumed }: { openUserId?: str
               </Button>
             </div>
           </div>
+
+          {/* Saved filters row */}
+          <div className="mt-3 flex items-center gap-2 flex-wrap">
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <Bookmark className="size-3.5" /> Saved:
+            </div>
+            {savedFilters.length === 0 && !showSaveName && (
+              <span className="text-xs text-muted-foreground/60 italic">No saved filters yet</span>
+            )}
+            {savedFilters.map((f) => (
+              <div key={f.id} className="group flex items-center gap-1 rounded-full border border-border bg-card pl-2.5 pr-1 py-0.5 hover:bg-muted/40 transition-colors">
+                <button
+                  onClick={() => applySavedFilter(f.filters)}
+                  className="text-xs font-medium hover:text-primary transition-colors"
+                  title={`Apply: ${f.name}`}
+                >
+                  <Star className="size-3 inline mr-1 text-amber-500" />{f.name}
+                </button>
+                <button
+                  onClick={() => { removeSavedFilter(f.id); toast.success(`Removed "${f.name}"`) }}
+                  className="size-4 rounded-full hover:bg-rose-500/15 hover:text-rose-500 flex items-center justify-center transition-colors"
+                  title="Delete filter"
+                >
+                  <XIcon className="size-3" />
+                </button>
+              </div>
+            ))}
+            {showSaveName ? (
+              <div className="flex items-center gap-1">
+                <Input
+                  value={saveName}
+                  onChange={(e) => setSaveName(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === "Enter") saveCurrentFilter(); if (e.key === "Escape") { setShowSaveName(false); setSaveName("") } }}
+                  placeholder="Filter name…"
+                  className="h-7 w-32 text-xs"
+                  autoFocus
+                />
+                <Button size="sm" className="h-7 px-2" onClick={saveCurrentFilter} disabled={!saveName.trim()}>
+                  Save
+                </Button>
+                <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => { setShowSaveName(false); setSaveName("") }}>
+                  Cancel
+                </Button>
+              </div>
+            ) : (
+              <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => setShowSaveName(true)} title="Save current filters">
+                <BookmarkPlus className="size-3.5" /> Save current
+              </Button>
+            )}
+          </div>
+
           <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
             <span>{total} users {loading && "· loading..."}</span>
             <span>Page {page} of {Math.max(1, totalPages)}</span>

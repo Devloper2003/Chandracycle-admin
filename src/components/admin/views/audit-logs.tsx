@@ -5,13 +5,15 @@ import { useEffect, useState } from "react"
 import {
   ScrollText, ChevronLeft, ChevronRight, User, CreditCard, MonitorSmartphone,
   Megaphone, Settings, ShieldCheck, LogIn, LogOut, UserCog, Loader2,
+  Trophy, BarChart3,
 } from "lucide-react"
-import { Card, CardContent } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { Skeleton } from "@/components/ui/skeleton"
 import { adminApi } from "@/lib/admin-api"
-import { formatDateTime, timeAgo, initials } from "@/lib/utils"
+import { cn, formatDateTime, timeAgo, initials } from "@/lib/utils"
 
 type Log = {
   id: string
@@ -26,6 +28,11 @@ type Log = {
   createdAt: string
 }
 
+type Stats = {
+  leaderboard: Array<{ adminId: string | null; adminName: string | null; count: number; lastAction: string }>
+  actionTypes: Array<{ action: string; count: number }>
+}
+
 function actionIcon(action: string): React.ElementType {
   if (action.startsWith("user.")) return User
   if (action.startsWith("subscription.")) return CreditCard
@@ -33,6 +40,7 @@ function actionIcon(action: string): React.ElementType {
   if (action.startsWith("announcement.")) return Megaphone
   if (action.startsWith("settings.")) return Settings
   if (action.startsWith("admin.")) return UserCog
+  if (action.startsWith("danger.")) return ShieldCheck
   if (action.includes("login")) return LogIn
   if (action.includes("logout")) return LogOut
   return ScrollText
@@ -52,6 +60,8 @@ export function AuditLogsView() {
   const [totalPages, setTotalPages] = useState(1)
   const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(true)
+  const [stats, setStats] = useState<Stats | null>(null)
+  const [statsLoading, setStatsLoading] = useState(true)
 
   useEffect(() => {
     setLoading(true)
@@ -64,8 +74,115 @@ export function AuditLogsView() {
       .finally(() => setLoading(false))
   }, [page])
 
+  useEffect(() => {
+    adminApi.auditLogs({ page: 1, pageSize: 1, stats: "true" }).then((d) => {
+      const data = d as { stats?: Stats }
+      setStats(data.stats || null)
+    }).catch(() => {}).finally(() => setStatsLoading(false))
+  }, [])
+
   return (
     <div className="space-y-4">
+      {/* Stats row: leaderboard + action types */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        {/* Admin activity leaderboard */}
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base flex items-center gap-2"><Trophy className="size-4 text-amber-500" /> Admin Activity Leaderboard</CardTitle>
+            <CardDescription>Top admins by total actions</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {statsLoading ? (
+              <div className="space-y-2">
+                {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-12" />)}
+              </div>
+            ) : stats && stats.leaderboard.length > 0 ? (
+              <div className="space-y-1.5">
+                {stats.leaderboard.slice(0, 6).map((entry, i) => {
+                  const maxCount = stats.leaderboard[0]?.count || 1
+                  const pct = Math.round((entry.count / maxCount) * 100)
+                  const medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : null
+                  return (
+                    <div key={entry.adminId || "system"} className="flex items-center gap-3 rounded-lg p-2 hover:bg-muted/30 transition-colors">
+                      <span className="flex size-7 items-center justify-center rounded-lg bg-muted text-xs font-bold shrink-0">
+                        {medal || i + 1}
+                      </span>
+                      <Avatar className="size-8 shrink-0">
+                        <AvatarFallback className="bg-primary/10 text-primary text-[10px] font-semibold">
+                          {initials(entry.adminName || "SY")}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm font-medium truncate">{entry.adminName || "System"}</span>
+                          <span className="text-sm font-bold tabular-nums shrink-0">{entry.count}</span>
+                        </div>
+                        <div className="mt-1 h-1.5 rounded-full bg-muted overflow-hidden">
+                          <div className={cn("h-full rounded-full", i === 0 ? "bg-amber-500" : i === 1 ? "bg-zinc-400" : i === 2 ? "bg-orange-600" : "bg-primary")} style={{ width: `${pct}%` }} />
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            ) : (
+              <div className="py-8 text-center text-muted-foreground">
+                <Trophy className="size-8 mx-auto opacity-30 mb-2" />
+                <p className="text-sm">No activity yet.</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Action type breakdown */}
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base flex items-center gap-2"><BarChart3 className="size-4 text-primary" /> Action Breakdown</CardTitle>
+            <CardDescription>Actions by category</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {statsLoading ? (
+              <div className="space-y-2">
+                {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-8" />)}
+              </div>
+            ) : stats && stats.actionTypes.length > 0 ? (
+              <div className="space-y-2">
+                {stats.actionTypes.map((at) => {
+                  const maxCount = stats.actionTypes[0]?.count || 1
+                  const pct = Math.round((at.count / maxCount) * 100)
+                  const colors: Record<string, string> = {
+                    user: "bg-rose-500", subscription: "bg-emerald-500", session: "bg-violet-500",
+                    announcement: "bg-sky-500", settings: "bg-amber-500", admin: "bg-primary",
+                    danger: "bg-rose-600", session: "bg-violet-500",
+                  }
+                  const color = colors[at.action] || "bg-muted-foreground"
+                  return (
+                    <div key={at.action}>
+                      <div className="flex items-center justify-between text-sm mb-1">
+                        <span className="font-medium capitalize flex items-center gap-1.5">
+                          {React.createElement(actionIcon(at.action + "."), { className: "size-3.5 text-muted-foreground" })}
+                          {at.action}
+                        </span>
+                        <span className="text-muted-foreground tabular-nums">{at.count}</span>
+                      </div>
+                      <div className="h-2 rounded-full bg-muted overflow-hidden">
+                        <div className={cn("h-full rounded-full transition-all", color)} style={{ width: `${pct}%` }} />
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            ) : (
+              <div className="py-8 text-center text-muted-foreground">
+                <BarChart3 className="size-8 mx-auto opacity-30 mb-2" />
+                <p className="text-sm">No actions recorded.</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Timeline */}
       <Card>
         <CardContent className="p-0">
           <div className="px-4 py-3 border-b border-border flex items-center justify-between">
