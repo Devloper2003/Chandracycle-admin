@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getAdminFromRequest, getRequestToken, revokeAdminSession, clearSessionCookie, logAction } from "@/lib/admin-auth"
 
+export const dynamic = "force-dynamic"
+
 export async function POST(req: NextRequest) {
   const admin = await getAdminFromRequest()
   const token = await getRequestToken()

@@ -84,9 +84,29 @@ export function AnnouncementsView() {
       </div>
 
       {loading ? (
-        <div className="flex items-center justify-center py-12"><Loader2 className="size-6 animate-spin text-muted-foreground" /></div>
+        <div className="grid gap-3 md:grid-cols-2">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Card key={i}>
+              <div className="h-10 animate-pulse bg-muted rounded-t-xl" />
+              <CardContent className="p-4 space-y-2">
+                <div className="h-4 w-2/3 animate-pulse rounded bg-muted" />
+                <div className="h-3 w-full animate-pulse rounded bg-muted" />
+                <div className="h-3 w-3/4 animate-pulse rounded bg-muted" />
+              </CardContent>
+            </Card>
+          ))}
+        </div>
       ) : items.length === 0 ? (
-        <Card><CardContent className="py-12 text-center text-muted-foreground">No announcements yet.</CardContent></Card>
+        <Card>
+          <CardContent className="py-16 text-center">
+            <Megaphone className="size-10 mx-auto text-muted-foreground/30 mb-3" />
+            <p className="font-medium text-foreground">No announcements yet</p>
+            <p className="text-sm text-muted-foreground mt-0.5">Create your first broadcast message to reach all users.</p>
+            <Button className="mt-4" onClick={() => { setEditing(null); setShowForm(true) }}>
+              <Plus className="size-4" /> New announcement
+            </Button>
+          </CardContent>
+        </Card>
       ) : (
         <div className="grid gap-3 md:grid-cols-2">
           {items.map((a) => {

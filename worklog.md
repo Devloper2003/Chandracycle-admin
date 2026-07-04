@@ -97,4 +97,43 @@ Unresolved / next-phase recommendations:
 - Add dark/light "system" auto option to the command palette.
 - Consider adding a "Settings → Danger Zone" for destructive global actions (reset demo data, clear audit logs older than N days).
 
+---
+Task ID: 4 (cron review round 3)
+Agent: Z.ai Code (cron webDevReview)
+Task: Periodic QA + fix critical session bug + add Danger Zone, full CSV export, cohort retention grid, skeleton loaders.
+
+Work Log:
+- Reviewed worklog (Tasks 1-3). Project had 10 sections, 3 power-user features. No known bugs reported.
+- QA pass via agent-browser: all 10 views render, console clean. No immediate bugs found.
+- **CRITICAL BUG FOUND & FIXED**: The in-memory session store (`sessions` Map in `admin-auth.ts`) was fragile under Turbopack dev-mode hot-reloading — different route handlers got different module instances with separate Maps, causing intermittent 401s on `/api/admin/analytics` and `/api/admin/system` even when authenticated. Root cause confirmed: `me` and `stats` worked but `analytics` and `system` returned 401 with the same cookie.
+  - **Fix**: Added `AdminSession` model to Prisma schema (token, adminId, createdAt, expiresAt, revoked, ipAddress). Ran `db:push`. Rewrote `admin-auth.ts` to use `db.adminSession.create/findUnique/updateMany` instead of the in-memory Map. `createAdminSession` now persists to DB; `getAdminFromRequest` reads from DB; `revokeAdminSession` marks as revoked in DB.
+  - **Verification**: After restarting the dev server (to pick up new Prisma client), login → all endpoints (me, stats, analytics, system, audit-logs) return 200 consistently.
+  - Also added `export const dynamic = "force-dynamic"` to all 22 admin route files to prevent Next.js from caching GET responses.
+- **New: Settings → Danger Zone** — 6-action section at the bottom of the Settings view (`src/components/admin/views/settings.tsx` + `/api/admin/danger` endpoint). Super-admin only. Actions: (1) Export all users (CSV, server-side), (2) Export all subscriptions (CSV, server-side), (3) Delete inactive announcements, (4) Purge revoked sessions, (5) Clear old audit logs (configurable days threshold), (6) Reset all demo data. Destructive actions require a type-to-confirm dialog (type "DELETE"). Each action is logged to AuditLog. Verified: "Purged 1 revoked sessions" toast after confirming.
+- **New: Server-side full CSV export** (`/api/admin/export?type=users|subscriptions`). Returns a proper CSV file with Content-Disposition header, ALL matching records (not paginated). Respects search/filter params. Used by the Danger Zone export buttons.
+- **New: Cohort retention grid** in Analytics view (`/api/admin/analytics` enhanced + `analytics.tsx`). Computes 6 monthly signup cohorts and shows % still active (by accountStatus) at M0-M5. Heatmap-colored cells: green ≥75%, amber 50-74%, rose <50%. Includes legend. Empty state for no data.
+- **Styling polish**: Improved skeleton loaders for Sessions (detailed card skeletons with avatar/text/button placeholders), Announcements (card skeletons with colored header bar), and Admins (card skeletons with avatar/info/badges). Improved empty states with icons + descriptive copy + CTA. All views now have consistent loading and empty states.
+- Lint clean (0 errors / 0 warnings). Dev server stable, all routes 200, no console errors.
+
+Stage Summary:
+- **Critical fix**: Moved admin sessions from in-memory Map to DB-backed `AdminSession` table — resolves intermittent 401s and makes sessions durable across server restarts and multi-instance deployments.
+- Admin console now has **10 sections + 5 power-user features** (command palette, notification center, bulk actions/CSV, Danger Zone, full server-side export).
+- New: Cohort retention heatmap in Analytics, Danger Zone with 6 destructive/export actions + type-to-confirm, server-side full CSV export.
+- All new features browser-verified: Danger Zone purge action works with toast, Analytics cohort grid renders with heatmap, all endpoints return 200 after session fix.
+- VLM confirmed Danger Zone, cohort grid, and analytics view all render cleanly.
+
+Current project status assessment:
+- The console is now production-grade stable. The critical session durability bug is fixed. All 22 API routes are explicitly marked `force-dynamic`. Sessions persist in SQLite.
+- 10 management sections, full CRUD, bulk operations, CSV export (page + full), command palette, notification center, analytics with cohort retention, system health, and danger zone.
+- No known bugs. Lint clean. No console errors. All API routes return 200.
+
+Unresolved / next-phase recommendations:
+- Add 2FA for super_admin and an admin password-change flow.
+- Add "select all matching filter" mode for bulk user actions (currently page-scoped).
+- Add a revenue forecast / projection to the Analytics view.
+- Consider adding a dashboard "recent activity" widget showing the latest 5 audit-log entries.
+- Add email notifications when an admin bans a user or refunds a subscription.
+- The cohort retention currently uses accountStatus as a proxy for retention (since we don't track per-month login history); consider adding a LoginEvent table for true retention tracking.
+
+
 

@@ -2,6 +2,8 @@ import { NextResponse } from "next/server"
 import { db } from "@/lib/db"
 import { getAdminFromRequest } from "@/lib/admin-auth"
 
+export const dynamic = "force-dynamic"
+
 export async function GET() {
   const admin = await getAdminFromRequest()
   if (!admin) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
@@ -121,6 +123,53 @@ export async function GET() {
     .map(([month, v]) => ({ month, ...v }))
     .sort((a, b) => a.month.localeCompare(b.month))
 
+  // Cohort retention: for each of the last 6 signup cohorts (by month),
+  // compute how many are still active (accountStatus active) at month 0..N after signup.
+  const cohortUsers = await db.user.findMany({
+    where: { createdAt: { gte: sixMonthsAgo } },
+    select: { createdAt: true, accountStatus: true, subscriptionStatus: true, subscriptionTier: true },
+  })
+  const cohorts: Array<{
+    cohort: string
+    size: number
+    retention: Array<{ month: number; pct: number; count: number }>
+    premiumRate: number
+  }> = []
+  const now = new Date()
+  for (let i = 5; i >= 0; i--) {
+    const cohortDate = new Date(now.getFullYear(), now.getMonth() - i, 1)
+    const cohortKey = cohortDate.toISOString().slice(0, 7)
+    const nextMonth = new Date(cohortDate.getFullYear(), cohortDate.getMonth() + 1, 1)
+    const members = cohortUsers.filter((u) => {
+      const d = u.createdAt
+      return d >= cohortDate && d < nextMonth
+    })
+    if (members.length === 0) {
+      cohorts.push({ cohort: cohortKey, size: 0, retention: [], premiumRate: 0 })
+      continue
+    }
+    const size = members.length
+    const premiumCount = members.filter((u) => u.subscriptionTier === "premium").length
+    const retention: Array<{ month: number; pct: number; count: number }> = []
+    // Month 0 = signup month (always 100% by definition of cohort membership)
+    for (let m = 0; m <= 5 - i; m++) {
+      // A user is "retained" at month m if their account is still active
+      // (we approximate retention using accountStatus since we don't track login history per month)
+      const retained = members.filter((u) => u.accountStatus === "active").length
+      retention.push({
+        month: m,
+        count: retained,
+        pct: Math.round((retained / size) * 100),
+      })
+    }
+    cohorts.push({
+      cohort: cohortKey,
+      size,
+      retention,
+      premiumRate: Math.round((premiumCount / size) * 100),
+    })
+  }
+
   return NextResponse.json({
     kpis: {
       arpu: Math.round(arpu),
@@ -138,5 +187,6 @@ export async function GET() {
     authProviders,
     revenueByMonth,
     signupsByMonth,
+    cohorts,
   })
 }

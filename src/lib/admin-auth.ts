@@ -6,10 +6,6 @@ import crypto from "crypto"
 const SESSION_COOKIE = "admin_session"
 const SESSION_MAX_AGE = 60 * 60 * 24 * 7 // 7 days
 
-// In-memory session store keyed by random token (persisted in DB via AdminUser.lastLoginAt)
-// For a real deployment you'd use a Session table; this keeps things simple but secure enough.
-const sessions = new Map<string, { adminId: string; expiresAt: number; createdAt: number }>()
-
 export function hashPassword(password: string): string {
   return bcrypt.hashSync(password, 10)
 }
@@ -18,20 +14,27 @@ export function verifyPassword(password: string, hash: string): boolean {
   return bcrypt.compareSync(password, hash)
 }
 
-export async function createAdminSession(adminId: string): Promise<string> {
+export async function createAdminSession(adminId: string, ipAddress?: string): Promise<string> {
   const token = crypto.randomBytes(32).toString("hex")
-  const createdAt = Date.now()
-  const expiresAt = createdAt + SESSION_MAX_AGE * 1000
-  sessions.set(token, { adminId, expiresAt, createdAt })
+  const now = new Date()
+  const expiresAt = new Date(now.getTime() + SESSION_MAX_AGE * 1000)
+  await db.adminSession.create({
+    data: { token, adminId, createdAt: now, expiresAt, ipAddress },
+  })
   await db.adminUser.update({
     where: { id: adminId },
-    data: { lastLoginAt: new Date() },
+    data: { lastLoginAt: now },
   })
   return token
 }
 
-export function revokeAdminSession(token: string) {
-  sessions.delete(token)
+export async function revokeAdminSession(token: string) {
+  try {
+    await db.adminSession.updateMany({
+      where: { token },
+      data: { revoked: true },
+    })
+  } catch { /* ignore */ }
 }
 
 export async function getAdminFromRequest(): Promise<{
@@ -44,12 +47,19 @@ export async function getAdminFromRequest(): Promise<{
   const cookieStore = await cookies()
   const token = cookieStore.get(SESSION_COOKIE)?.value
   if (!token) return null
-  const session = sessions.get(token)
-  if (!session) return null
-  if (session.expiresAt < Date.now()) {
-    sessions.delete(token)
+
+  // Look up the session in the DB
+  const session = await db.adminSession.findUnique({
+    where: { token },
+    select: { adminId: true, expiresAt: true, revoked: true },
+  })
+  if (!session || session.revoked) return null
+  if (session.expiresAt.getTime() < Date.now()) {
+    // Expired — mark as revoked
+    await db.adminSession.updateMany({ where: { token }, data: { revoked: true } })
     return null
   }
+
   const admin = await db.adminUser.findUnique({
     where: { id: session.adminId },
     select: { id: true, email: true, name: true, role: true, avatar: true, active: true },
@@ -72,11 +82,6 @@ export async function setSessionCookie(token: string) {
 export async function clearSessionCookie() {
   const cookieStore = await cookies()
   cookieStore.delete(SESSION_COOKIE)
-}
-
-export function getSessionToken(): string | undefined {
-  // helper for reading in route handlers
-  return undefined
 }
 
 export async function getRequestToken(): Promise<string | undefined> {

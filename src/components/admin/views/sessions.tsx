@@ -90,10 +90,25 @@ export function SessionsView() {
       <div className="grid gap-3">
         {loading ? (
           Array.from({ length: 5 }).map((_, i) => (
-            <Card key={i}><CardContent className="p-4"><div className="h-12 animate-pulse rounded bg-muted" /></CardContent></Card>
+            <Card key={i}>
+              <CardContent className="p-4 flex items-center gap-4">
+                <div className="size-11 rounded-xl bg-muted animate-pulse shrink-0" />
+                <div className="flex-1 space-y-2">
+                  <div className="h-4 w-40 animate-pulse rounded bg-muted" />
+                  <div className="h-3 w-64 animate-pulse rounded bg-muted" />
+                </div>
+                <div className="size-16 animate-pulse rounded bg-muted" />
+              </CardContent>
+            </Card>
           ))
         ) : sessions.length === 0 ? (
-          <Card><CardContent className="py-12 text-center text-muted-foreground">No sessions found.</CardContent></Card>
+          <Card>
+            <CardContent className="py-16 text-center">
+              <MonitorSmartphone className="size-10 mx-auto text-muted-foreground/30 mb-3" />
+              <p className="font-medium text-foreground">No sessions found</p>
+              <p className="text-sm text-muted-foreground mt-0.5">Try a different filter or check back later.</p>
+            </CardContent>
+          </Card>
         ) : (
           sessions.map((s) => {
             const Icon = deviceIcon(s.deviceInfo)

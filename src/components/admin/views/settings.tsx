@@ -4,13 +4,17 @@ import * as React from "react"
 import { useEffect, useState } from "react"
 import {
   Settings as SettingsIcon, Save, Loader2, ToggleLeft, Tag, Wrench,
-  HeartPulse, Bell, Mail, DollarSign, ShieldCheck,
+  HeartPulse, Bell, Mail, DollarSign, ShieldCheck, AlertTriangle,
+  Trash2, RotateCcw, Megaphone, Database, Download,
 } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
+} from "@/components/ui/dialog"
 import { toast } from "sonner"
 import { adminApi } from "@/lib/admin-api"
 import { cn } from "@/lib/utils"
@@ -137,6 +141,192 @@ export function SettingsView() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Danger Zone */}
+      <DangerZone />
+    </div>
+  )
+}
+
+function DangerZone() {
+  const [busy, setBusy] = useState<string | null>(null)
+  const [confirmAction, setConfirmAction] = useState<{ action: string; label: string; olderThanDays?: number } | null>(null)
+  const [auditDays, setAuditDays] = useState("90")
+
+  async function runDanger(action: string, olderThanDays?: number) {
+    setBusy(action)
+    try {
+      const res = await adminApi.danger(action, olderThanDays) as { ok?: boolean; deleted?: number; cleared?: string[]; error?: string }
+      if (res.error) throw new Error(res.error)
+      if (action === "reset_demo") {
+        toast.success("Demo data cleared. Run `bun run scripts/seed.ts` to re-seed.")
+      } else if (action === "clear_audit_logs") {
+        toast.success(`Cleared ${res.deleted ?? 0} audit log entries`)
+      } else if (action === "purge_revoked_sessions") {
+        toast.success(`Purged ${res.deleted ?? 0} revoked sessions`)
+      } else if (action === "clear_announcements") {
+        toast.success(`Deleted ${res.deleted ?? 0} inactive announcements`)
+      }
+      setConfirmAction(null)
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Action failed")
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  function fullExport(type: "users" | "subscriptions") {
+    const url = adminApi.exportUrl(type)
+    const a = document.createElement("a")
+    a.href = url
+    a.download = ""
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    toast.success(`Exporting all ${type}…`)
+  }
+
+  const actions = [
+    {
+      action: "export_users",
+      label: "Export all users (CSV)",
+      description: "Download every user matching the current filters as a CSV file.",
+      icon: Download,
+      iconColor: "text-emerald-500",
+      iconBg: "bg-emerald-500/10",
+      destructive: false,
+      onClick: () => fullExport("users"),
+    },
+    {
+      action: "export_subs",
+      label: "Export all subscriptions (CSV)",
+      description: "Download every subscription record as a CSV file.",
+      icon: Download,
+      iconColor: "text-emerald-500",
+      iconBg: "bg-emerald-500/10",
+      destructive: false,
+      onClick: () => fullExport("subscriptions"),
+    },
+    {
+      action: "clear_announcements",
+      label: "Delete inactive announcements",
+      description: "Permanently remove all announcements that are currently disabled.",
+      icon: Megaphone,
+      iconColor: "text-amber-500",
+      iconBg: "bg-amber-500/10",
+      destructive: true,
+      onClick: () => setConfirmAction({ action: "clear_announcements", label: "delete all inactive announcements" }),
+    },
+    {
+      action: "purge_revoked_sessions",
+      label: "Purge revoked sessions",
+      description: "Remove all sessions that have already been revoked from the database.",
+      icon: RotateCcw,
+      iconColor: "text-amber-500",
+      iconBg: "bg-amber-500/10",
+      destructive: true,
+      onClick: () => setConfirmAction({ action: "purge_revoked_sessions", label: "purge all revoked sessions" }),
+    },
+    {
+      action: "clear_audit_logs",
+      label: "Clear old audit logs",
+      description: "Delete audit log entries older than the specified number of days.",
+      icon: Trash2,
+      iconColor: "text-rose-500",
+      iconBg: "bg-rose-500/10",
+      destructive: true,
+      onClick: () => setConfirmAction({ action: "clear_audit_logs", label: `delete audit logs older than ${auditDays} days`, olderThanDays: Number(auditDays) }),
+      extra: (
+        <div className="flex items-center gap-2">
+          <Label className="text-xs whitespace-nowrap">Older than</Label>
+          <Input type="number" value={auditDays} onChange={(e) => setAuditDays(e.target.value)} className="w-24 h-8" />
+          <span className="text-xs text-muted-foreground">days</span>
+        </div>
+      ),
+    },
+    {
+      action: "reset_demo",
+      label: "Reset all demo data",
+      description: "Wipe ALL users, subscriptions, sessions, announcements, settings and audit logs. Admin accounts are preserved. Re-seed with `bun run scripts/seed.ts`.",
+      icon: Database,
+      iconColor: "text-rose-500",
+      iconBg: "bg-rose-500/10",
+      destructive: true,
+      onClick: () => setConfirmAction({ action: "reset_demo", label: "reset ALL demo data" }),
+    },
+  ]
+
+  return (
+    <Card className="border-rose-500/30">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-base text-rose-600 dark:text-rose-400">
+          <AlertTriangle className="size-4" /> Danger Zone
+        </CardTitle>
+        <CardDescription>Irreversible & destructive operations — super admin only</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-2">
+        {actions.map((a) => (
+          <div key={a.action} className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-lg border border-border p-3 hover:bg-muted/30 transition-colors">
+            <div className={cn("flex size-9 items-center justify-center rounded-lg shrink-0", a.iconBg)}>
+              <a.icon className={cn("size-4.5", a.iconColor)} />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium">{a.label}</p>
+              <p className="text-xs text-muted-foreground">{a.description}</p>
+              {"extra" in a && a.extra && <div className="mt-2">{a.extra}</div>}
+            </div>
+            <Button
+              variant={a.destructive ? "destructive" : "outline"}
+              size="sm"
+              className="shrink-0"
+              onClick={a.onClick}
+              disabled={busy !== null}
+            >
+              {busy === a.action ? <Loader2 className="size-4 animate-spin" /> : null}
+              {a.destructive ? "Execute" : "Download"}
+            </Button>
+          </div>
+        ))}
+      </CardContent>
+
+      {/* Confirm dialog */}
+      <Dialog open={!!confirmAction} onOpenChange={(o) => !o && setConfirmAction(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-rose-600 dark:text-rose-400">
+              <AlertTriangle className="size-5" /> Confirm destructive action
+            </DialogTitle>
+            <DialogDescription>
+              You are about to <span className="font-semibold text-foreground">{confirmAction?.label}</span>. This action cannot be undone. Type-confirm below to proceed.
+            </DialogDescription>
+          </DialogHeader>
+          <ConfirmInput
+            expected="DELETE"
+            onConfirm={() => confirmAction && runDanger(confirmAction.action, confirmAction.olderThanDays)}
+            disabled={busy !== null}
+          />
+        </DialogContent>
+      </Dialog>
+    </Card>
+  )
+}
+
+function ConfirmInput({ expected, onConfirm, disabled }: { expected: string; onConfirm: () => void; disabled: boolean }) {
+  const [value, setValue] = useState("")
+  const matches = value === expected
+  return (
+    <div className="space-y-3">
+      <div className="space-y-1.5">
+        <Label>Type <span className="font-mono font-bold text-rose-500">{expected}</span> to confirm</Label>
+        <Input value={value} onChange={(e) => setValue(e.target.value.toUpperCase())} placeholder={expected} className="font-mono" autoFocus />
+      </div>
+      <DialogFooter>
+        <Button variant="outline" onClick={() => setValue("")} disabled={disabled}>Cancel</Button>
+        <Button variant="destructive" onClick={onConfirm} disabled={!matches || disabled}>
+          {disabled ? <Loader2 className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
+          Execute permanently
+        </Button>
+      </DialogFooter>
     </div>
   )
 }

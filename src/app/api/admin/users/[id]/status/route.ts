@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server"
 import { db } from "@/lib/db"
 import { getAdminFromRequest, logAction } from "@/lib/admin-auth"
 
+export const dynamic = "force-dynamic"
+
 // Activate / suspend / ban / unban a user account
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const admin = await getAdminFromRequest()

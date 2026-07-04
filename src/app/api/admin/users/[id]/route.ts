@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server"
 import { db } from "@/lib/db"
 import { getAdminFromRequest, logAction, hashPassword } from "@/lib/admin-auth"
+export const dynamic = "force-dynamic"
+
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const admin = await getAdminFromRequest()

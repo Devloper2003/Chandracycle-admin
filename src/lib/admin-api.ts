@@ -120,4 +120,12 @@ export const adminApi = {
   admins: () => api("/api/admin/admins"),
   createAdmin: (data: { email: string; name: string; password: string; role?: string }) =>
     api("/api/admin/admins", { method: "POST", json: data }),
+
+  danger: (action: string, olderThanDays?: number) =>
+    api("/api/admin/danger", { method: "POST", json: { action, olderThanDays } }),
+
+  exportUrl: (type: "users" | "subscriptions", params: Record<string, string> = {}) => {
+    const q = new URLSearchParams({ type, ...params })
+    return `/api/admin/export?${q.toString()}`
+  },
 }

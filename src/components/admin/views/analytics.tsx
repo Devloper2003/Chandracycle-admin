@@ -33,6 +33,12 @@ type Analytics = {
   authProviders: Array<{ name: string; value: number; color: string }>
   revenueByMonth: Array<{ month: string; revenue: number; count: number }>
   signupsByMonth: Array<{ month: string; total: number; premium: number }>
+  cohorts: Array<{
+    cohort: string
+    size: number
+    retention: Array<{ month: number; pct: number; count: number }>
+    premiumRate: number
+  }>
 }
 
 const PIE_COLORS = ["#e11d63", "#8b5cf6", "#f59e0b", "#10b981", "#06b6d4", "#64748b"]
@@ -237,6 +243,82 @@ export function AnalyticsView() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Cohort retention grid */}
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-base flex items-center gap-2"><Activity className="size-4 text-primary" /> Cohort Retention</CardTitle>
+          <CardDescription>% of users still active by months since signup · last 6 monthly cohorts</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {data.cohorts.length === 0 || data.cohorts.every((c) => c.size === 0) ? (
+            <div className="py-10 text-center text-muted-foreground">
+              <Activity className="size-8 mx-auto opacity-30 mb-2" />
+              <p className="text-sm">No cohort data available for this period.</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-border">
+                    <th className="text-left px-3 py-2 font-medium text-muted-foreground">Cohort</th>
+                    <th className="text-right px-3 py-2 font-medium text-muted-foreground">Size</th>
+                    <th className="text-right px-3 py-2 font-medium text-muted-foreground">Premium</th>
+                    {[0, 1, 2, 3, 4, 5].map((m) => (
+                      <th key={m} className="text-center px-3 py-2 font-medium text-muted-foreground">M{m}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.cohorts.map((c) => {
+                    const maxMonths = c.retention.length
+                    return (
+                      <tr key={c.cohort} className="border-b border-border/50 hover:bg-muted/30 transition-colors">
+                        <td className="px-3 py-2.5 font-medium">
+                          {new Date(c.cohort + "-01").toLocaleDateString("en-IN", { month: "short", year: "numeric" })}
+                        </td>
+                        <td className="px-3 py-2.5 text-right tabular-nums">{c.size}</td>
+                        <td className="px-3 py-2.5 text-right">
+                          <span className="inline-flex items-center gap-1 text-amber-500 text-xs font-medium">
+                            <Crown className="size-3" /> {c.premiumRate}%
+                          </span>
+                        </td>
+                        {[0, 1, 2, 3, 4, 5].map((m) => {
+                          const cell = c.retention[m]
+                          if (!cell || m >= maxMonths) {
+                            return <td key={m} className="px-3 py-2.5 text-center text-muted-foreground/30">—</td>
+                          }
+                          const pct = cell.pct
+                          // Heatmap color: green high, amber mid, rose low
+                          const bg = pct >= 75 ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                            : pct >= 50 ? "bg-amber-500/15 text-amber-600 dark:text-amber-400"
+                            : pct >= 25 ? "bg-rose-500/10 text-rose-600 dark:text-rose-400"
+                            : "bg-rose-500/20 text-rose-600 dark:text-rose-400"
+                          return (
+                            <td key={m} className="px-1.5 py-2.5 text-center">
+                              <div className={cn("rounded-md py-1.5 px-2 font-semibold tabular-nums", bg)} title={`${cell.count} of ${c.size} users active`}>
+                                {pct}%
+                              </div>
+                            </td>
+                          )
+                        })}
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+              <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
+                <span>Retention = users with active account status</span>
+                <div className="flex items-center gap-3">
+                  <span className="flex items-center gap-1.5"><span className="size-2.5 rounded bg-emerald-500/40" /> ≥75%</span>
+                  <span className="flex items-center gap-1.5"><span className="size-2.5 rounded bg-amber-500/40" /> 50–74%</span>
+                  <span className="flex items-center gap-1.5"><span className="size-2.5 rounded bg-rose-500/40" /> &lt;50%</span>
+                </div>
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   )
 }

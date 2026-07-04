@@ -21,6 +21,22 @@ model AdminUser {
   updatedAt    DateTime @updatedAt
 
   auditLogs AuditLog[]
+  sessions AdminSession[]
+}
+
+// ---- Admin login sessions (DB-backed for multi-instance durability) ----
+model AdminSession {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  adminId   String
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  revoked   Boolean  @default(false)
+  ipAddress String?
+
+  admin AdminUser @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId])
 }
 
 // ---- End users of the product (mirrors the health app) ----
