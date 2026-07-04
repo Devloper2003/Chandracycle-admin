@@ -16,6 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { adminApi } from "@/lib/admin-api"
 import { formatCurrency, formatNumber } from "@/lib/utils"
 import type { ViewKey } from "@/components/admin/admin-app"
+import { RecentActivityWidget } from "@/components/admin/recent-activity-widget"
 
 type Stats = {
   totals: {
@@ -300,6 +301,9 @@ export function DashboardView({ onNavigate }: { onNavigate: (v: ViewKey) => void
           </Card>
         </div>
       </div>
+
+      {/* Recent activity feed */}
+      <RecentActivityWidget onNavigate={onNavigate} />
     </div>
   )
 }

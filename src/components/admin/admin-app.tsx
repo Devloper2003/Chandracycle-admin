@@ -6,7 +6,7 @@ import {
   LayoutDashboard, Users, CreditCard, MonitorSmartphone, Megaphone,
   Settings as SettingsIcon, ScrollText, UserCog, HeartPulse, LogOut,
   Menu, X, Moon, Sun, Search, ChevronRight, Bell, Command as CommandIcon,
-  TrendingUp, Server,
+  TrendingUp, Server, KeyRound,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -33,6 +33,7 @@ import { AdminsView } from "@/components/admin/views/admins"
 import { SystemView } from "@/components/admin/views/system"
 import { CommandPalette } from "@/components/admin/command-palette"
 import { NotificationCenter } from "@/components/admin/notification-center"
+import { ChangePasswordDialog } from "@/components/admin/change-password-dialog"
 
 export type ViewKey =
   | "dashboard" | "analytics" | "users" | "subscriptions" | "sessions"
@@ -74,6 +75,7 @@ export function AdminApp({ admin, onLogout }: { admin: AdminUser; onLogout: () =
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [openUserId, setOpenUserId] = useState<string | null>(null)
+  const [pwdOpen, setPwdOpen] = useState(false)
   const { theme, setTheme } = useTheme()
   const [mounted, setMounted] = useState(false)
   React.useEffect(() => setMounted(true), [])
@@ -248,6 +250,9 @@ export function AdminApp({ admin, onLogout }: { admin: AdminUser; onLogout: () =
                   {mounted && theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
                   <span>Toggle {mounted && theme === "dark" ? "light" : "dark"} mode</span>
                 </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setPwdOpen(true)}>
+                  <KeyRound className="size-4" /> Change password
+                </DropdownMenuItem>
               </DropdownMenuGroup>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={handleLogout} className="text-rose-500 focus:text-rose-500 focus:bg-rose-500/10">
@@ -296,6 +301,9 @@ export function AdminApp({ admin, onLogout }: { admin: AdminUser; onLogout: () =
         onToggleTheme={toggleTheme}
         onLogout={handleLogout}
       />
+
+      {/* Change password dialog */}
+      <ChangePasswordDialog open={pwdOpen} onOpenChange={setPwdOpen} />
     </div>
   )
 }

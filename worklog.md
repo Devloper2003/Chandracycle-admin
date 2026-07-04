@@ -135,5 +135,38 @@ Unresolved / next-phase recommendations:
 - Add email notifications when an admin bans a user or refunds a subscription.
 - The cohort retention currently uses accountStatus as a proxy for retention (since we don't track per-month login history); consider adding a LoginEvent table for true retention tracking.
 
+---
+Task ID: 5 (cron review round 4)
+Agent: Z.ai Code (cron webDevReview)
+Task: Periodic QA + add dashboard recent activity widget, revenue forecast, admin password-change flow.
+
+Work Log:
+- Reviewed worklog (Tasks 1-4). Project had 10 sections + 5 power-user features. Session durability bug was fixed in round 3. No known bugs.
+- QA pass via agent-browser: all 10 views render, console clean, lint clean. Project is stable.
+- **New: Dashboard Recent Activity widget** (`src/components/admin/recent-activity-widget.tsx`). Full-width card at the bottom of the Dashboard showing the latest 6 audit-log entries. Each entry has a color-coded icon (red=ban/refund, amber=suspend/cancel, green=create/activate, muted=neutral), admin name, action badge, target label, and relative+absolute timestamps. Includes skeleton loaders, empty state, and a "View all" link to the Audit Logs view. Auto-loads on dashboard mount.
+- **New: Revenue Forecast in Analytics** (`/api/admin/analytics` enhanced + `analytics.tsx`). Added a 3-month MRR projection with a ±15% confidence band. Forecast model: takes current active subs, applies monthly churn rate, converts trialing users at the historical trial→paid conversion rate (spread over 3 months), and projects MRR using avg revenue per active sub. Renders as an area chart with a shaded confidence band (green gradient), connecting from the last actual revenue point to the 3 forecast months. Below the chart: 4 assumption cards (Monthly churn %, Trial conversion %, Avg MRR/sub, Active+trialing counts) and an explanation of the model. Verified via VLM: green line + shaded band visible, all 9 analytics sections render.
+- **New: Admin password-change flow** (`/api/admin/change-password` endpoint + `change-password-dialog.tsx` component). Self-service password change accessible from the profile dropdown ("Change password" menu item). Dialog has: current password field (with show/hide toggle), new password field (with show/hide + live strength meter — 5-bar indicator from "Very weak" to "Very strong" based on length/uppercase/lowercase/digits/symbols), confirm password field (with match indicator). Validates: current password correct (server-side verifyPassword), new password ≥8 chars, passwords match. On success, logs `admin.change_password` to AuditLog and shows toast. Verified: "Password changed successfully" toast after changing password.
+- Lint clean (0 errors / 0 warnings). Dev server stable, all routes 200, no console errors.
+
+Stage Summary:
+- Admin console now has **10 sections + 6 power-user features** (command palette, notification center, bulk actions/CSV, Danger Zone, full server-side export, password-change flow).
+- New: Dashboard recent activity widget, Analytics revenue forecast with confidence band, self-service admin password change with strength meter.
+- All new features browser-verified: activity widget loads 6 entries on dashboard, forecast chart renders with green line + band + 4 assumption cards, password change works end-to-end (toast "Password changed successfully").
+- VLM confirmed dashboard activity widget, forecast chart, and full analytics page all render cleanly.
+
+Current project status assessment:
+- The console is production-grade stable and feature-rich. 10 management sections, 6 power-user features, full CRUD, bulk operations, CSV export, analytics with cohort retention + revenue forecast, system health, danger zone, command palette, notification center, and self-service password management.
+- No known bugs. Lint clean. No console errors. All API routes return 200.
+- The codebase is well-organized and maintainable.
+
+Unresolved / next-phase recommendations:
+- Add 2FA (TOTP) for super_admin accounts (password change is now implemented; 2FA is the next security step).
+- Add "select all matching filter" mode for bulk user actions (currently page-scoped).
+- Add email notifications when an admin bans a user or refunds a subscription.
+- Add a LoginEvent table for true retention tracking (cohort retention currently uses accountStatus as a proxy).
+- Consider adding a global search bar in the topbar that searches across users, subscriptions, and announcements.
+- Add a "Recently active users" widget to the dashboard (users who logged in within 24h).
+
+
 
 

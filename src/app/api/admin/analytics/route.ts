@@ -170,6 +170,35 @@ export async function GET() {
     })
   }
 
+  // Revenue forecast: project next 3 months based on MRR, churn rate, and trial conversion
+  // Assumptions: active subs continue, churn applies monthly, trialing users convert at conversionRate
+  const monthlyChurnRate = churnRate / 100
+  const trialConversionRate = conversionRate / 100
+  const avgSubValue = activeCount > 0 ? mrr / activeCount : 0 // avg MRR per active sub
+  const forecast: Array<{ month: string; projected: number; lower: number; upper: number }> = []
+  let projectedSubs = activeCount
+  let pendingTrials = trialingUsers
+  for (let i = 1; i <= 3; i++) {
+    const d = new Date()
+    d.setMonth(d.getMonth() + i)
+    const monthKey = d.toISOString().slice(0, 7)
+    // Churn removes some subs
+    const churned = Math.round(projectedSubs * monthlyChurnRate)
+    projectedSubs = Math.max(0, projectedSubs - churned)
+    // Trials convert (spread over 3 months)
+    const convertingThisMonth = Math.round(pendingTrials * trialConversionRate / 3)
+    pendingTrials = Math.max(0, pendingTrials - convertingThisMonth)
+    projectedSubs += convertingThisMonth
+    const projectedMrr = Math.round(projectedSubs * avgSubValue)
+    // Confidence band: ±15%
+    forecast.push({
+      month: monthKey,
+      projected: projectedMrr,
+      lower: Math.round(projectedMrr * 0.85),
+      upper: Math.round(projectedMrr * 1.15),
+    })
+  }
+
   return NextResponse.json({
     kpis: {
       arpu: Math.round(arpu),
@@ -188,5 +217,13 @@ export async function GET() {
     revenueByMonth,
     signupsByMonth,
     cohorts,
+    forecast,
+    forecastAssumptions: {
+      monthlyChurnRate: +monthlyChurnRate.toFixed(3),
+      trialConversionRate: +trialConversionRate.toFixed(3),
+      avgMrrPerSub: Math.round(avgSubValue),
+      currentActiveSubs: activeCount,
+      currentTrialing: trialingUsers,
+    },
   })
 }

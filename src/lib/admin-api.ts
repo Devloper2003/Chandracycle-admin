@@ -124,6 +124,9 @@ export const adminApi = {
   danger: (action: string, olderThanDays?: number) =>
     api("/api/admin/danger", { method: "POST", json: { action, olderThanDays } }),
 
+  changePassword: (currentPassword: string, newPassword: string) =>
+    api("/api/admin/change-password", { method: "POST", json: { currentPassword, newPassword } }),
+
   exportUrl: (type: "users" | "subscriptions", params: Record<string, string> = {}) => {
     const q = new URLSearchParams({ type, ...params })
     return `/api/admin/export?${q.toString()}`

@@ -39,6 +39,14 @@ type Analytics = {
     retention: Array<{ month: number; pct: number; count: number }>
     premiumRate: number
   }>
+  forecast: Array<{ month: string; projected: number; lower: number; upper: number }>
+  forecastAssumptions: {
+    monthlyChurnRate: number
+    trialConversionRate: number
+    avgMrrPerSub: number
+    currentActiveSubs: number
+    currentTrialing: number
+  }
 }
 
 const PIE_COLORS = ["#e11d63", "#8b5cf6", "#f59e0b", "#10b981", "#06b6d4", "#64748b"]
@@ -319,6 +327,84 @@ export function AnalyticsView() {
           )}
         </CardContent>
       </Card>
+
+      {/* Revenue forecast */}
+      <Card>
+        <CardHeader className="pb-2 flex flex-row items-center justify-between">
+          <div>
+            <CardTitle className="text-base flex items-center gap-2"><TrendingUp className="size-4 text-emerald-500" /> Revenue Forecast</CardTitle>
+            <CardDescription>3-month MRR projection with confidence band</CardDescription>
+          </div>
+          <Badge variant="outline" className="text-xs bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30">
+            ±15% confidence
+          </Badge>
+        </CardHeader>
+        <CardContent>
+          <ResponsiveContainer width="100%" height={260}>
+            <AreaChart
+              data={[
+                ...data.revenueByMonth.slice(-1).map((r) => ({ month: r.month, projected: r.revenue, lower: r.revenue, upper: r.revenue, isActual: true })),
+                ...data.forecast.map((f) => ({ month: f.month, projected: f.projected, lower: f.lower, upper: f.upper, isActual: false })),
+              ]}
+              margin={{ top: 5, right: 10, left: -10, bottom: 0 }}
+            >
+              <defs>
+                <linearGradient id="forecastGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#10b981" stopOpacity={0.35} />
+                  <stop offset="100%" stopColor="#10b981" stopOpacity={0} />
+                </linearGradient>
+                <linearGradient id="bandGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#10b981" stopOpacity={0.15} />
+                  <stop offset="100%" stopColor="#10b981" stopOpacity={0.05} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" className="stroke-border" vertical={false} />
+              <XAxis
+                dataKey="month"
+                tickFormatter={(m) => new Date(m + "-01").toLocaleDateString("en-IN", { month: "short" })}
+                tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+                tickLine={false}
+                axisLine={false}
+              />
+              <YAxis tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} tickLine={false} axisLine={false} tickFormatter={(v) => `₹${v / 1000}k`} />
+              <Tooltip
+                contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12 }}
+                formatter={(v: number, name: string) => {
+                  if (name === "upper") return [formatCurrency(v), "Upper bound"]
+                  if (name === "lower") return [formatCurrency(v), "Lower bound"]
+                  return [formatCurrency(v), "Projected MRR"]
+                }}
+                labelFormatter={(m) => new Date((m as string) + "-01").toLocaleDateString("en-IN", { month: "long", year: "numeric" })}
+              />
+              {/* Confidence band */}
+              <Area type="monotone" dataKey="upper" stroke="none" fill="url(#bandGrad)" name="upper" />
+              <Area type="monotone" dataKey="lower" stroke="none" fill="var(--background)" name="lower" />
+              {/* Projected line */}
+              <Area type="monotone" dataKey="projected" stroke="#10b981" strokeWidth={2.5} fill="url(#forecastGrad)" name="projected" dot={{ r: 4, fill: "#10b981" }} />
+            </AreaChart>
+          </ResponsiveContainer>
+
+          {/* Assumptions */}
+          <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t border-border">
+            <Assumption label="Monthly churn" value={`${data.forecastAssumptions.monthlyChurnRate * 100}%`} />
+            <Assumption label="Trial conversion" value={`${data.forecastAssumptions.trialConversionRate * 100}%`} />
+            <Assumption label="Avg MRR / sub" value={formatCurrency(data.forecastAssumptions.avgMrrPerSub)} />
+            <Assumption label="Active + trialing" value={`${data.forecastAssumptions.currentActiveSubs} + ${data.forecastAssumptions.currentTrialing}`} />
+          </div>
+          <p className="mt-3 text-[11px] text-muted-foreground">
+            Forecast model: applies monthly churn to active subs, converts trialing users at the historical conversion rate (spread over 3 months), and projects MRR using the average revenue per active subscription. Confidence band is ±15%.
+          </p>
+        </CardContent>
+      </Card>
+    </div>
+  )
+}
+
+function Assumption({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-lg border border-border p-2.5">
+      <p className="text-[10px] text-muted-foreground uppercase tracking-wide">{label}</p>
+      <p className="text-sm font-semibold mt-0.5">{value}</p>
     </div>
   )
 }
