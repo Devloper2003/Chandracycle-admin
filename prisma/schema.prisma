@@ -1,0 +1,140 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ---- Admin (operator) accounts ----
+model AdminUser {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         String   @default("admin") // super_admin | admin | moderator
+  avatar       String?
+  lastLoginAt  DateTime?
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  auditLogs AuditLog[]
+}
+
+// ---- End users of the product (mirrors the health app) ----
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String?
+  avatar       String?
+  phone        String?
+  dateOfBirth  String?
+  country      String?
+  city         String?
+  height       Float?
+  weight       Float?
+
+  // Auth
+  authProvider    String  @default("email") // email, google, apple
+  providerUserId  String?
+  passwordHash    String?
+  emailVerified   Boolean @default(false)
+
+  // Subscription
+  subscriptionTier   String   @default("basic") // basic | premium
+  subscriptionStatus String   @default("trialing") // trialing | active | expired | cancelled | suspended | none
+  subscriptionPlan   String?  // monthly | yearly
+  subscriptionStart  DateTime?
+  subscriptionEnd    DateTime?
+  trialStartDate     DateTime?
+  trialEndDate       DateTime?
+
+  // Account control
+  accountStatus  String  @default("active") // active | suspended | banned | pending
+  banReason      String?
+  notes          String? // internal admin notes
+  lastLoginAt    DateTime?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  subscriptions Subscription[]
+  sessions      AuthSession[]
+}
+
+// ---- Subscription / payment records ----
+model Subscription {
+  id            String   @id @default(cuid())
+  userId        String
+  plan          String   // monthly | yearly
+  tier          String   @default("premium") // basic | premium
+  amount        Float    // base amount before GST
+  gst           Float    // GST amount (18%)
+  total         Float    // total charged
+  currency      String   @default("INR")
+  status        String   @default("active") // active | cancelled | expired | refunded | suspended
+  startDate     DateTime @default(now())
+  endDate       DateTime
+  paymentMethod String?  // upi, card, netbanking, wallet, google_pay, apple_pay
+  transactionId String?
+  invoiceId     String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ---- Active login sessions of end users ----
+model AuthSession {
+  id          String   @id @default(cuid())
+  userId      String
+  token       String   @unique
+  deviceInfo  String?
+  ipAddress   String?
+  location    String?
+  createdAt   DateTime @default(now())
+  expiresAt   DateTime
+  revoked     Boolean  @default(false)
+  revokedAt   DateTime?
+  revokedReason String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ---- Global site settings / feature flags (key-value) ----
+model SiteSetting {
+  id    String @id @default(cuid())
+  key   String @unique
+  value String
+}
+
+// ---- Broadcast announcements shown to end users ----
+model Announcement {
+  id        String   @id @default(cuid())
+  title     String
+  message   String
+  type      String   @default("info") // info | warning | success | maintenance
+  audience  String   @default("all") // all | free | premium
+  active    Boolean  @default(true)
+  startDate DateTime?
+  endDate   DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ---- Audit trail of admin actions ----
+model AuditLog {
+  id         String   @id @default(cuid())
+  adminId    String?
+  adminName  String?
+  action     String   // e.g. user.suspend, subscription.activate, setting.update
+  targetType String?  // user | subscription | session | setting | announcement
+  targetId   String?
+  targetLabel String?
+  details    String?  // JSON string
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  admin AdminUser? @relation(fields: [adminId], references: [id], onDelete: SetNull)
+}
