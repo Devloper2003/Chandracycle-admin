@@ -34,6 +34,7 @@ import { SystemView } from "@/components/admin/views/system"
 import { CommandPalette } from "@/components/admin/command-palette"
 import { NotificationCenter } from "@/components/admin/notification-center"
 import { ChangePasswordDialog } from "@/components/admin/change-password-dialog"
+import { GlobalSearch } from "@/components/admin/global-search"
 
 export type ViewKey =
   | "dashboard" | "analytics" | "users" | "subscriptions" | "sessions"
@@ -165,18 +166,12 @@ export function AdminApp({ admin, onLogout }: { admin: AdminUser; onLogout: () =
 
           <div className="flex-1" />
 
-          {/* Search trigger (opens command palette) */}
-          <Button
-            variant="outline"
-            onClick={() => setPaletteOpen(true)}
-            className="hidden md:flex h-9 w-56 lg:w-64 justify-start text-left text-muted-foreground font-normal"
-          >
-            <Search className="size-4" />
-            <span className="flex-1 truncate">Search or jump to…</span>
-            <kbd className="pointer-events-none inline-flex h-5 select-none items-center gap-0.5 rounded border border-border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground">
-              ⌘K
-            </kbd>
-          </Button>
+          {/* Global search (users, subscriptions, announcements) */}
+          <GlobalSearch
+            onNavigate={setView}
+            onOpenUser={(id) => { setView("users"); setOpenUserId(id) }}
+            onOpenSubscription={() => setView("subscriptions")}
+          />
           <Button
             variant="ghost"
             size="icon"
@@ -271,7 +266,7 @@ export function AdminApp({ admin, onLogout }: { admin: AdminUser; onLogout: () =
             </div>
           </div>
 
-          {view === "dashboard" && <DashboardView onNavigate={setView} />}
+          {view === "dashboard" && <DashboardView onNavigate={setView} onOpenUser={(id) => { setView("users"); setOpenUserId(id) }} />}
           {view === "analytics" && <AnalyticsView />}
           {view === "users" && <UsersView openUserId={openUserId} onOpenUserConsumed={() => setOpenUserId(null)} />}
           {view === "subscriptions" && <SubscriptionsView />}

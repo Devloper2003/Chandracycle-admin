@@ -17,6 +17,7 @@ import { adminApi } from "@/lib/admin-api"
 import { formatCurrency, formatNumber } from "@/lib/utils"
 import type { ViewKey } from "@/components/admin/admin-app"
 import { RecentActivityWidget } from "@/components/admin/recent-activity-widget"
+import { RecentUsersWidget } from "@/components/admin/recent-users-widget"
 
 type Stats = {
   totals: {
@@ -41,7 +42,7 @@ type Stats = {
 
 const CHART_COLORS = ["#e11d63", "#10b981", "#f59e0b", "#8b5cf6", "#ef4444", "#64748b"]
 
-export function DashboardView({ onNavigate }: { onNavigate: (v: ViewKey) => void }) {
+export function DashboardView({ onNavigate, onOpenUser }: { onNavigate: (v: ViewKey) => void; onOpenUser: (id: string) => void }) {
   const [stats, setStats] = useState<Stats | null>(null)
   const [loading, setLoading] = useState(true)
 
@@ -302,8 +303,11 @@ export function DashboardView({ onNavigate }: { onNavigate: (v: ViewKey) => void
         </div>
       </div>
 
-      {/* Recent activity feed */}
-      <RecentActivityWidget onNavigate={onNavigate} />
+      {/* Recent activity + recently active users */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <RecentUsersWidget onNavigate={onNavigate} onOpenUser={onOpenUser} />
+        <RecentActivityWidget onNavigate={onNavigate} />
+      </div>
     </div>
   )
 }

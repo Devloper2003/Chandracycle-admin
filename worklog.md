@@ -167,6 +167,40 @@ Unresolved / next-phase recommendations:
 - Consider adding a global search bar in the topbar that searches across users, subscriptions, and announcements.
 - Add a "Recently active users" widget to the dashboard (users who logged in within 24h).
 
+---
+Task ID: 6 (cron review round 5)
+Agent: Z.ai Code (cron webDevReview)
+Task: Periodic QA + add global search, recently active users widget, user impersonation.
+
+Work Log:
+- Reviewed worklog (Tasks 1-5). Project had 10 sections + 6 power-user features. No known bugs. Reset admin password back to "admin123" (was changed to "newpassword123" during round 4 testing).
+- QA pass via agent-browser: all 10 views render, console clean, lint clean. Project is stable.
+- **New: Global Search** (`src/components/admin/global-search.tsx` + `/api/admin/search` endpoint). Replaced the topbar search trigger button with a rich search popover. Searches across 3 entity types simultaneously: (1) Users — by name/email/phone/city, (2) Subscriptions — by transactionId/invoiceId/user email, (3) Announcements — by title/message. Debounced 250ms, shows grouped results with icons, avatars, badges, and context. Clicking a user result deep-links to their detail drawer; clicking a subscription navigates to the Subscriptions view; clicking an announcement navigates to Announcements. Includes empty state ("No results") and initial state ("Start typing to search"). The command palette (⌘K) is still available for power-user navigation.
+- **New: Recently Active Users widget** (`src/components/admin/recent-users-widget.tsx` + `/api/admin/recent-users` endpoint). Added to the Dashboard bottom row alongside the Recent Activity widget (2-column grid on desktop). Shows up to 8 users who logged in within the last 24 hours, sorted by most recent. Each entry has an avatar with a green "online" status dot, name (with crown for premium), email, city, relative time badge (pulsing green), and tier badge. Clicking a user opens their detail drawer. Includes skeleton loaders and empty state.
+- **New: User Impersonation** (`/api/admin/users/[id]/impersonate` endpoint + UI in the user drawer Manage tab). Super-admin only. Generates a one-time random 64-char token (valid 1 hour) that can be used to set an end-user session cookie for support debugging. The token is displayed in a monospace input with a Copy-to-clipboard button. The action is logged to AuditLog as `user.impersonate`. Disabled for non-active users (shows "User must be active to impersonate" warning). The impersonation card is violet-themed to distinguish it from the red danger zone.
+- Lint clean (0 errors / 0 warnings). Dev server stable, all routes 200, no console errors.
+
+Stage Summary:
+- Admin console now has **10 sections + 7 power-user features** (command palette, global search, notification center, bulk actions/CSV, Danger Zone, full server-side export, password-change flow, user impersonation).
+- New: Global search popover (users + subscriptions + announcements), recently active users dashboard widget, user impersonation token generation.
+- All new features browser-verified: global search finds users + subscriptions by name, recently active users widget loads on dashboard, impersonation token generated successfully for an active user (toast "Impersonation token generated (valid 1 hour)"), token displayed with copy button.
+- VLM confirmed dashboard widgets (side-by-side) and impersonation UI all render cleanly.
+
+Current project status assessment:
+- The console is production-grade stable and feature-rich. 10 management sections, 7 power-user features, full CRUD, bulk operations, CSV export, analytics with cohort retention + revenue forecast, system health, danger zone, command palette, global search, notification center, self-service password management, and user impersonation.
+- No known bugs. Lint clean. No console errors. All API routes return 200.
+- The codebase is well-organized and maintainable.
+
+Unresolved / next-phase recommendations:
+- Add 2FA (TOTP) for super_admin accounts.
+- Add "select all matching filter" mode for bulk user actions (currently page-scoped).
+- Add email notifications when an admin bans a user or refunds a subscription.
+- Add a LoginEvent table for true retention tracking.
+- Wire the impersonation token to actually set a cookie and redirect to the end-user app (currently returns the token for manual use).
+- Consider adding saved/favorite filters for the Users view.
+- Add a keyboard shortcut help overlay (currently ⌘K opens command palette but there's no discoverability for other shortcuts).
+
+
 
 
 

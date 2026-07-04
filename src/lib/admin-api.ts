@@ -81,6 +81,8 @@ export const adminApi = {
   setUserSubscription: (id: string, data: { action: string; plan?: string; tier?: string; days?: number; reason?: string }) =>
     api(`/api/admin/users/${id}/subscription`, { method: "PATCH", json: data }),
   userSessions: (id: string) => api(`/api/admin/users/${id}/sessions`),
+  impersonateUser: (id: string) =>
+    api(`/api/admin/users/${id}/impersonate`, { method: "POST" }),
 
   subscriptions: (params: Record<string, string | number>) => {
     const q = new URLSearchParams()
@@ -126,6 +128,10 @@ export const adminApi = {
 
   changePassword: (currentPassword: string, newPassword: string) =>
     api("/api/admin/change-password", { method: "POST", json: { currentPassword, newPassword } }),
+
+  recentUsers: () => api("/api/admin/recent-users"),
+
+  search: (q: string) => api(`/api/admin/search?q=${encodeURIComponent(q)}`),
 
   exportUrl: (type: "users" | "subscriptions", params: Record<string, string> = {}) => {
     const q = new URLSearchParams({ type, ...params })

@@ -7,6 +7,7 @@ import {
   UserCheck, Ban, AlertTriangle, Trash2, Crown, Clock, Mail, Phone,
   MapPin, Calendar, KeyRound, CreditCard, ShieldAlert, Play, Pause,
   Plus, X, FileText, Download, Users as UsersIcon, History, ScrollText,
+  UserRound, Copy, Check,
 } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -444,6 +445,8 @@ function UserDetailDrawer({ userId, onClose, onChanged }: { userId: string | nul
   const [notes, setNotes] = useState("")
   const [extendDays, setExtendDays] = useState("30")
   const [tab, setTab] = useState("overview")
+  const [impersonateToken, setImpersonateToken] = useState<string | null>(null)
+  const [impersonateLoading, setImpersonateLoading] = useState(false)
 
   useEffect(() => {
     if (!userId) return
@@ -515,6 +518,20 @@ function UserDetailDrawer({ userId, onClose, onChanged }: { userId: string | nul
       toast.success("Password reset to: newpass123")
     } catch (e) {
       toast.error("Failed")
+    }
+  }
+
+  async function impersonate() {
+    if (!user) return
+    setImpersonateLoading(true)
+    try {
+      const res = await adminApi.impersonateUser(user.id) as { token: string; expiresAt: string; note: string }
+      setImpersonateToken(res.token)
+      toast.success("Impersonation token generated (valid 1 hour)")
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Failed to impersonate")
+    } finally {
+      setImpersonateLoading(false)
     }
   }
 
@@ -750,6 +767,47 @@ function UserDetailDrawer({ userId, onClose, onChanged }: { userId: string | nul
                   <Button variant="outline" onClick={resetPassword} className="w-full justify-start">
                     <KeyRound className="size-4" /> Reset password to "newpass123"
                   </Button>
+                </div>
+
+                {/* Impersonation (super admin only) */}
+                <div className="rounded-lg border border-violet-500/30 bg-violet-500/5 p-4 space-y-3">
+                  <p className="text-sm font-semibold flex items-center gap-2 text-violet-600 dark:text-violet-400"><UserRound className="size-4" /> Impersonation</p>
+                  <p className="text-xs text-muted-foreground">Generate a one-time token to sign in as this user for support debugging. Token expires in 1 hour. The action is logged to the audit trail.</p>
+                  {impersonateToken ? (
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2">
+                        <Input
+                          readOnly
+                          value={impersonateToken}
+                          className="font-mono text-xs"
+                          onClick={(e) => e.currentTarget.select()}
+                        />
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          onClick={() => {
+                            navigator.clipboard.writeText(impersonateToken)
+                            toast.success("Token copied to clipboard")
+                          }}
+                          title="Copy token"
+                        >
+                          <Copy className="size-4" />
+                        </Button>
+                      </div>
+                      <p className="text-[11px] text-violet-500">Set this as the <code className="font-mono">user_session</code> cookie in the end-user app to impersonate.</p>
+                      <Button variant="ghost" size="sm" className="w-full" onClick={() => setImpersonateToken(null)}>
+                        <X className="size-3.5" /> Clear token
+                      </Button>
+                    </div>
+                  ) : (
+                    <Button variant="outline" onClick={impersonate} disabled={impersonateLoading || user.accountStatus !== "active"} className="w-full justify-start border-violet-500/30 hover:bg-violet-500/10">
+                      {impersonateLoading ? <Loader2 className="size-4 animate-spin" /> : <UserRound className="size-4" />}
+                      Generate impersonation token
+                    </Button>
+                  )}
+                  {user.accountStatus !== "active" && (
+                    <p className="text-[11px] text-rose-500">User must be active to impersonate.</p>
+                  )}
                 </div>
 
                 <div className="rounded-lg border border-rose-500/30 bg-rose-500/5 p-4 space-y-3">
