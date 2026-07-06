@@ -149,4 +149,12 @@ export const adminApi = {
     const q = new URLSearchParams({ type, ...params })
     return `/api/admin/export?${q.toString()}`
   },
+
+  campaigns: () => api("/api/admin/campaigns"),
+  createCampaign: (data: Record<string, unknown>) =>
+    api("/api/admin/campaigns", { method: "POST", json: data }),
+  updateCampaign: (id: string, data: Record<string, unknown>) =>
+    api(`/api/admin/campaigns/${id}`, { method: "PATCH", json: data }),
+  deleteCampaign: (id: string) =>
+    api(`/api/admin/campaigns/${id}`, { method: "DELETE" }),
 }

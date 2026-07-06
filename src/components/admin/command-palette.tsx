@@ -5,7 +5,7 @@ import { useEffect, useState } from "react"
 import {
   LayoutDashboard, Users, CreditCard, MonitorSmartphone, Megaphone,
   Settings as SettingsIcon, ScrollText, UserCog, Search, CornerDownLeft,
-  User as UserIcon, ArrowRight, Sun, Moon, LogOut, TrendingUp, Server,
+  User as UserIcon, ArrowRight, Sun, Moon, LogOut, TrendingUp, Server, Radio,
 } from "lucide-react"
 import {
   CommandDialog, CommandEmpty, CommandGroup, CommandInput,
@@ -51,6 +51,7 @@ export function CommandPalette({
     { key: "users", label: "Users", icon: Users, shortcut: "G U" },
     { key: "subscriptions", label: "Subscriptions", icon: CreditCard, shortcut: "G S" },
     { key: "sessions", label: "Sessions", icon: MonitorSmartphone, shortcut: "G E" },
+    { key: "marketing", label: "Marketing", icon: Radio, shortcut: "G K" },
     { key: "announcements", label: "Announcements", icon: Megaphone, shortcut: "G A" },
     { key: "settings", label: "Site Settings", icon: SettingsIcon, shortcut: "G T" },
     { key: "admins", label: "Admin Team", icon: UserCog, shortcut: "G M" },

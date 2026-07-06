@@ -329,6 +329,41 @@ Unresolved / next-phase recommendations:
 - Add a "flagged users" quick-filter to the Users view.
 - Consider adding a flagged-users count to the dashboard.
 
+---
+Task ID: 11 (user request: marketing tab + nav fixes + smooth scroll)
+Agent: Z.ai Code (main)
+Task: Add Marketing tab with all marketing/ad features, fix navigation bar, pin sidebar signout button at bottom, add smooth scrolling.
+
+Work Log:
+- Reviewed worklog (Tasks 1-10). Project had 10 sections + 11 power-user features.
+- **New: Marketing Tab** — Full marketing campaign management system:
+  - Added `Campaign` model to Prisma schema (name, type, title, message, CTA text/link, image URL, position, audience, status, start/end dates, budget, spent, impressions, clicks, conversions). Pushed schema.
+  - Created `/api/admin/campaigns` (GET list + POST create) and `/api/admin/campaigns/[id]` (PATCH update + DELETE) endpoints with full audit logging (`campaign.create`/`update`/`delete`).
+  - Seeded 5 demo campaigns: Premium Summer Sale (banner, active), PCOS Module Launch (popup, active), Fertility Planner Promo (notification, paused), Diwali Special Campaign (banner, draft), Community Engagement Push (email, ended).
+  - Built `MarketingView` (`src/components/admin/views/marketing.tsx`): 5 stat cards (Total Campaigns, Active, Impressions, Clicks, Spent with CTR), campaign grid with cards showing live preview (title + message + CTA button), type icon + status badge, position/audience/budget tags, metrics (impressions/clicks/CTR), budget progress bar. Quick actions dropdown per card: Edit, Duplicate, Activate, Pause, End, Delete.
+  - Campaign form dialog with: name, type (banner/popup/notification/email/social), title, message, CTA text + link, image URL, position (top/bottom/sidebar/modal/feed), audience (all/free/premium/trial), status (draft/active/paused/ended), budget, start/end dates. **Live preview** card that updates as you type — shows exactly how the ad will appear to end users.
+  - Added Marketing to sidebar nav (under "Manage" group, Radio icon), command palette (`G K`), and keyboard help overlay.
+  - Verified: created "Test Campaign QA" campaign → "Campaign created" toast → appeared in list with live preview.
+- **Fixed: Topbar navigation** — Made the topbar `sticky top-0 z-30` with `bg-background/95` (more opaque) and `shadow-sm` for a solid locked appearance. Verified via JS eval: `top: 0, isSticky: true` after scrolling.
+- **Fixed: Sidebar signout button** — The sidebar now uses `sticky top-0 h-screen` (pinned to viewport height). The SidebarContent uses `flex h-full flex-col flex-1 min-h-0` with brand header `shrink-0`, nav `flex-1 overflow-y-auto min-h-0`, and admin footer `shrink-0 bg-sidebar`. The signout button is now permanently pinned at the bottom and does NOT move when scrolling. Verified via JS eval: `footerBottom: 577 = sidebarH: 577, atBottom: true`.
+- **Added: Smooth scrolling** — `scroll-behavior: smooth` is on the `html` element (in globals.css), and `scroll-smooth` class added to the main content area. Verified via JS eval: `getComputedStyle(document.documentElement).scrollBehavior = "smooth"`.
+- Lint clean (0 errors / 0 warnings). Dev server stable, all routes 200, no console errors.
+
+Stage Summary:
+- Admin console now has **11 sections** (added Marketing) + 11 power-user features.
+- Marketing tab: full CRUD campaigns, 5 campaign types (banner/popup/notification/email/social), live preview, stats dashboard, budget tracking, quick actions.
+- Navigation: topbar is sticky/locked, sidebar signout button is pinned at bottom, smooth scrolling enabled everywhere.
+- All features browser-verified: Marketing view renders with 5 stat cards + campaign grid, campaign creation works with live preview, topbar stays sticky on scroll, sidebar footer atBottom=true, smooth scroll confirmed.
+- VLM confirmed Marketing view renders cleanly.
+
+Unresolved / next-phase recommendations:
+- Add 2FA (TOTP) for super_admin accounts.
+- Add email notifications when an admin bans a user or refunds a subscription.
+- Wire the campaign impressions/clicks tracking to the end-user app (currently stats are manual/demo).
+- Add a "flagged users" quick-filter to the Users view.
+- Consider A/B testing support for campaigns.
+
+
 
 
 

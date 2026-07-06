@@ -28,6 +28,7 @@ const SHORTCUT_GROUPS: Array<{
       { keys: ["G", "U"], description: "Go to Users", action: "users" },
       { keys: ["G", "S"], description: "Go to Subscriptions", action: "subscriptions" },
       { keys: ["G", "E"], description: "Go to Sessions", action: "sessions" },
+      { keys: ["G", "K"], description: "Go to Marketing", action: "marketing" },
       { keys: ["G", "A"], description: "Go to Announcements", action: "announcements" },
       { keys: ["G", "T"], description: "Go to Site Settings", action: "settings" },
       { keys: ["G", "M"], description: "Go to Admin Team", action: "admins" },

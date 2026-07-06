@@ -6,7 +6,7 @@ import {
   LayoutDashboard, Users, CreditCard, MonitorSmartphone, Megaphone,
   Settings as SettingsIcon, ScrollText, UserCog, HeartPulse, LogOut,
   Menu, X, Moon, Sun, Search, ChevronRight, Bell, Command as CommandIcon,
-  TrendingUp, Server, KeyRound, Keyboard as KeyboardIcon,
+  TrendingUp, Server, KeyRound, Keyboard as KeyboardIcon, Radio,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -31,6 +31,7 @@ import { SettingsView } from "@/components/admin/views/settings"
 import { AuditLogsView } from "@/components/admin/views/audit-logs"
 import { AdminsView } from "@/components/admin/views/admins"
 import { SystemView } from "@/components/admin/views/system"
+import { MarketingView } from "@/components/admin/views/marketing"
 import { CommandPalette } from "@/components/admin/command-palette"
 import { NotificationCenter } from "@/components/admin/notification-center"
 import { ChangePasswordDialog } from "@/components/admin/change-password-dialog"
@@ -40,7 +41,7 @@ import { MySessionsDialog } from "@/components/admin/my-sessions-dialog"
 
 export type ViewKey =
   | "dashboard" | "analytics" | "users" | "subscriptions" | "sessions"
-  | "announcements" | "settings" | "audit-logs" | "admins" | "system"
+  | "announcements" | "marketing" | "settings" | "audit-logs" | "admins" | "system"
 
 const navGroups: Array<{
   label: string
@@ -59,6 +60,7 @@ const navGroups: Array<{
       { key: "users", label: "Users", icon: Users, description: "Accounts & profiles" },
       { key: "subscriptions", label: "Subscriptions", icon: CreditCard, description: "Plans & payments" },
       { key: "sessions", label: "Sessions", icon: MonitorSmartphone, description: "Active login sessions" },
+      { key: "marketing", label: "Marketing", icon: Radio, description: "Campaigns, banners & ads" },
     ],
   },
   {
@@ -137,8 +139,8 @@ export function AdminApp({ admin, onLogout }: { admin: AdminUser; onLogout: () =
 
   return (
     <div className="min-h-screen flex bg-background">
-      {/* Desktop sidebar */}
-      <aside className="hidden lg:flex w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar">
+      {/* Desktop sidebar — sticky, full viewport height */}
+      <aside className="hidden lg:flex w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar sticky top-0 h-screen">
         <SidebarContent view={view} setView={setView} admin={admin} onLogout={handleLogout} />
       </aside>
 
@@ -156,8 +158,8 @@ export function AdminApp({ admin, onLogout }: { admin: AdminUser; onLogout: () =
 
       {/* Main */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Topbar */}
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-background/80 backdrop-blur-md px-4 lg:px-6">
+        {/* Topbar — fixed/sticky */}
+        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-background/95 backdrop-blur-md px-4 lg:px-6 shadow-sm">
           <Button
             variant="ghost"
             size="icon"
@@ -280,8 +282,8 @@ export function AdminApp({ admin, onLogout }: { admin: AdminUser; onLogout: () =
           </DropdownMenu>
         </header>
 
-        {/* Content */}
-        <main className="flex-1 min-w-0 p-4 lg:p-6">
+        {/* Content — smooth scroll enabled */}
+        <main className="flex-1 min-w-0 p-4 lg:p-6 scroll-smooth">
           <div className="mb-5 flex items-end justify-between gap-4">
             <div>
               <h1 className="text-2xl font-bold tracking-tight">{currentNav.label}</h1>
@@ -295,6 +297,7 @@ export function AdminApp({ admin, onLogout }: { admin: AdminUser; onLogout: () =
           {view === "subscriptions" && <SubscriptionsView />}
           {view === "sessions" && <SessionsView />}
           {view === "announcements" && <AnnouncementsView />}
+          {view === "marketing" && <MarketingView />}
           {view === "settings" && <SettingsView />}
           {view === "admins" && <AdminsView currentAdmin={admin} />}
           {view === "audit-logs" && <AuditLogsView />}
@@ -341,9 +344,9 @@ function SidebarContent({
   onLogout: () => void
 }) {
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full flex-col flex-1 min-h-0">
       {/* Brand */}
-      <div className="flex h-16 items-center gap-2.5 border-b border-sidebar-border px-5">
+      <div className="flex h-16 items-center gap-2.5 border-b border-sidebar-border px-5 shrink-0">
         <div className="relative flex size-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-chart-4 text-primary-foreground shadow-sm shadow-primary/30">
           <HeartPulse className="size-5" />
           <span className="absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full bg-emerald-500 ring-2 ring-sidebar" />
@@ -355,7 +358,7 @@ function SidebarContent({
       </div>
 
       {/* Nav */}
-      <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
+      <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-6 min-h-0">
         {navGroups.map((group) => (
           <div key={group.label} className="space-y-1">
             <p className="px-3 mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/70">
@@ -384,8 +387,8 @@ function SidebarContent({
         ))}
       </nav>
 
-      {/* Admin footer */}
-      <div className="border-t border-sidebar-border p-3">
+      {/* Admin footer — pinned at bottom */}
+      <div className="border-t border-sidebar-border p-3 shrink-0 bg-sidebar">
         <div className="flex items-center gap-2.5 rounded-lg bg-sidebar-accent/50 p-2.5">
           <Avatar className="size-9">
             <AvatarFallback className="bg-primary/15 text-primary text-xs font-semibold">

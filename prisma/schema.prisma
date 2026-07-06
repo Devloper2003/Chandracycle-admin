@@ -155,3 +155,27 @@ model AuditLog {
 
   admin AdminUser? @relation(fields: [adminId], references: [id], onDelete: SetNull)
 }
+
+// ---- Marketing campaigns & ads ----
+model Campaign {
+  id          String   @id @default(cuid())
+  name        String
+  type        String   @default("banner") // banner | popup | notification | email | social
+  title       String
+  message     String
+  ctaText     String?  // call-to-action button text
+  ctaLink     String?  // URL the CTA links to
+  imageUrl    String?  // optional banner image
+  position    String   @default("top") // top | bottom | sidebar | modal | feed
+  audience    String   @default("all") // all | free | premium | trial
+  status      String   @default("draft") // draft | active | paused | ended
+  startDate   DateTime?
+  endDate     DateTime?
+  budget      Float?   // optional spend budget in INR
+  spent       Float    @default(0)  // amount spent so far
+  impressions Int      @default(0)
+  clicks      Int      @default(0)
+  conversions Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
