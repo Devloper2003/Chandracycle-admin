@@ -157,4 +157,17 @@ export const adminApi = {
     api(`/api/admin/campaigns/${id}`, { method: "PATCH", json: data }),
   deleteCampaign: (id: string) =>
     api(`/api/admin/campaigns/${id}`, { method: "DELETE" }),
+
+  // Backup & Restore
+  backupList: () => api("/api/admin/backup"),
+  createBackup: () => api("/api/admin/backup", { method: "POST" }),
+  restoreBackup: (filename: string) =>
+    api(`/api/admin/backup/${filename}`, { method: "POST" }),
+  deleteBackup: (filename: string) =>
+    api(`/api/admin/backup/${filename}`, { method: "DELETE" }),
+  backupLogs: (params: Record<string, string | number> = {}) => {
+    const q = new URLSearchParams()
+    Object.entries(params).forEach(([k, v]) => q.set(k, String(v)))
+    return api(`/api/admin/backup-logs?${q.toString()}`)
+  },
 }

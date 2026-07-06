@@ -179,3 +179,18 @@ model Campaign {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 }
+
+// ---- Backup & restore logs ----
+model BackupLog {
+  id          String   @id @default(cuid())
+  type        String   // backup | restore | download | delete
+  status      String   // success | failed | in_progress
+  filename    String?
+  fileSize    Int?     // bytes
+  tableCount  Int?
+  recordCount Int?
+  triggeredBy String?  // admin name
+  adminId     String?
+  message     String?  // error message or details
+  createdAt   DateTime @default(now())
+}

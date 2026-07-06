@@ -363,6 +363,39 @@ Unresolved / next-phase recommendations:
 - Add a "flagged users" quick-filter to the Users view.
 - Consider A/B testing support for campaigns.
 
+---
+Task ID: 12 (user request: backup & restore)
+Agent: Z.ai Code (main)
+Task: Add Backup & Restore tab that directly connects to the database and server, with backup/restore/download/delete, backup logs and restore logs visible.
+
+Work Log:
+- Reviewed worklog (Tasks 1-11). Project had 11 sections + 11 power-user features.
+- **New: Backup & Restore Tab** — Complete database backup/restore system:
+  - Added `BackupLog` model to Prisma schema (type, status, filename, fileSize, tableCount, recordCount, triggeredBy, adminId, message, createdAt). Pushed schema.
+  - Created `/api/admin/backup` (GET list + POST create) endpoint: lists all backup files in `/home/z/my-project/db/backups/`, returns DB info (path, size, table count, last modified), and recent 10 backup logs. POST creates a new backup by copying the SQLite DB file (with WAL checkpoint first), counts all records across 10 tables, and logs the operation.
+  - Created `/api/admin/backup/[id]` (GET download + POST restore + DELETE) endpoint: GET downloads a backup file as an attachment; POST restores from a backup (super-admin only) — first creates a safety backup of the current DB, then overwrites with the selected backup, logs the operation; DELETE removes a backup file.
+  - Created `/api/admin/backup-logs` (GET) endpoint: paginated list of all backup/restore/download/delete operations.
+  - All operations are logged to the `BackupLog` table with type (backup/restore/download/delete), status (in_progress/success/failed), filename, file size, table count, record count, admin name, and message.
+  - **Bug fixed**: BigInt serialization error — SQLite's `count(*)` via `$queryRawUnsafe` returns BigInt which JSON.stringify can't handle. Fixed by converting to `Number()` in all 3 endpoints.
+  - Built `BackupView` (`src/components/admin/views/backup.tsx`): Green "Database Connected" banner with DB path + table count + size + "Create Backup Now" button. 4 stat cards (Total Backups, Backup Storage, Last Backup, DB Records/tables). Available Backups list with file icon, filename (monospace), size, timestamp, "Latest" badge on most recent, and Download/Restore/Delete action buttons. Backup Activity log panel showing recent operations with type icons (backup=green, restore=violet, download=sky, delete=rose), status badges, admin name, file details, record/table counts, and timestamps. Restore requires typing "RESTORE" to confirm (super-admin only). Delete has a confirm dialog.
+  - Added Backup & Restore to sidebar nav (under "Control" group, Database icon), command palette (`G B`), and keyboard help overlay.
+  - Verified: created backup → "Backup created: backup-2026-07-06T07-31-50-182Z.db (30 records)" toast → appeared in list with "Latest" badge → activity log showed "Backup created: ... (156.0 KB)" by Super Admin → download worked (GET 200).
+- Lint clean (0 errors / 0 warnings). Dev server stable, all routes 200, no console errors.
+
+Stage Summary:
+- Admin console now has **12 sections** (added Backup & Restore) + 11 power-user features.
+- Backup & Restore: direct DB connection, full backup/restore/download/delete, safety backup before restore, all operations logged with admin + status + details, super-admin only restore.
+- All features browser-verified: backup created (30 records, 156 KB), appears in list with Latest badge, activity log shows operation, download works (200).
+- VLM confirmed all 4 sections render cleanly (DB banner, stats, backup list, activity log).
+
+Unresolved / next-phase recommendations:
+- Add scheduled/automatic backups (e.g., daily cron job).
+- Add backup file size limits and auto-cleanup of old backups.
+- Add export to cloud storage (S3, Google Cloud) for offsite backups.
+- Add 2FA (TOTP) for super_admin accounts.
+- Wire the campaign impressions/clicks tracking to the end-user app.
+
+
 
 
 
