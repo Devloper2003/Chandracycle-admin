@@ -5,7 +5,7 @@ import { useEffect, useState, useCallback } from "react"
 import {
   Database, HardDrive, Download, Upload, Trash2, RefreshCw, Loader2,
   ShieldCheck, AlertTriangle, FileArchive, Clock, CheckCircle2, XCircle,
-  Table, Layers, Server, Archive, RotateCcw,
+  Table, Layers, Server, Archive, RotateCcw, Timer, Zap,
 } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -66,8 +66,19 @@ const logTypeMeta: Record<string, { icon: React.ElementType; color: string; bg: 
   delete: { icon: Trash2, color: "text-rose-500", bg: "bg-rose-500/10", label: "Delete" },
 }
 
+type AutoBackupStatus = {
+  schedulerRunning: boolean
+  lastLogLine: string | null
+  lastAutoBackup: { filename: string; createdAt: string; fileSize: number | null; recordCount: number | null } | null
+  nextBackupAt: string | null
+  autoBackupCount: number
+  autoBackupFiles: number
+  interval: string
+}
+
 export function BackupView() {
   const [data, setData] = useState<BackupData | null>(null)
+  const [autoStatus, setAutoStatus] = useState<AutoBackupStatus | null>(null)
   const [loading, setLoading] = useState(true)
   const [creating, setCreating] = useState(false)
   const [restoreTarget, setRestoreTarget] = useState<Backup | null>(null)
@@ -78,8 +89,12 @@ export function BackupView() {
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const d = await adminApi.backupList() as BackupData
+      const [d, s] = await Promise.all([
+        adminApi.backupList() as Promise<BackupData>,
+        adminApi.backupStatus().catch(() => null) as Promise<AutoBackupStatus | null>,
+      ])
       setData(d)
+      setAutoStatus(s)
     } catch {
       toast.error("Failed to load backup data")
     } finally {
@@ -184,6 +199,70 @@ export function BackupView() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Auto-backup status banner */}
+      {autoStatus && (
+        <Card className={cn(
+          "border-2 animate-fade-in-up",
+          autoStatus.schedulerRunning ? "border-emerald-500/30 bg-emerald-500/[0.03]" : "border-amber-500/30 bg-amber-500/[0.03]"
+        )}>
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between gap-4 flex-wrap">
+              <div className="flex items-center gap-3">
+                <div className={cn(
+                  "relative flex size-10 items-center justify-center rounded-xl",
+                  autoStatus.schedulerRunning ? "bg-emerald-500/10 text-emerald-500" : "bg-amber-500/10 text-amber-500"
+                )}>
+                  <Timer className="size-5" />
+                  {autoStatus.schedulerRunning && (
+                    <span className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-emerald-500 animate-pulse ring-2 ring-background" />
+                  )}
+                </div>
+                <div>
+                  <h3 className="text-sm font-semibold flex items-center gap-2">
+                    Automatic Hourly Backup
+                    {autoStatus.schedulerRunning ? (
+                      <Badge variant="outline" className="text-[10px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30">
+                        <span className="size-1.5 rounded-full bg-emerald-500 mr-1 animate-pulse" /> Active
+                      </Badge>
+                    ) : (
+                      <Badge variant="outline" className="text-[10px] bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30">
+                        <span className="size-1.5 rounded-full bg-amber-500 mr-1" /> Paused
+                      </Badge>
+                    )}
+                  </h3>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    {autoStatus.schedulerRunning ? (
+                      <>
+                        Runs every {autoStatus.interval} · {autoStatus.autoBackupCount} auto-backups created · {autoStatus.autoBackupFiles} files stored
+                      </>
+                    ) : (
+                      <>Scheduler is not running. Start it with <code className="font-mono text-[10px] bg-muted px-1 py-0.5 rounded">bun run scripts/auto-backup.ts</code></>
+                    )}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-4 text-xs">
+                {autoStatus.lastAutoBackup && (
+                  <div className="text-right">
+                    <p className="text-muted-foreground">Last auto-backup</p>
+                    <p className="font-medium">{timeAgo(autoStatus.lastAutoBackup.createdAt)}</p>
+                  </div>
+                )}
+                {autoStatus.nextBackupAt && autoStatus.schedulerRunning && (
+                  <div className="text-right">
+                    <p className="text-muted-foreground">Next backup</p>
+                    <p className="font-medium flex items-center gap-1 justify-end">
+                      <Zap className="size-3 text-amber-500" />
+                      {timeAgo(autoStatus.nextBackupAt) === "never" ? "soon" : `in ${timeAgo(autoStatus.nextBackupAt).replace(" ago", "")}`}
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Stats cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

@@ -395,6 +395,44 @@ Unresolved / next-phase recommendations:
 - Add 2FA (TOTP) for super_admin accounts.
 - Wire the campaign impressions/clicks tracking to the end-user app.
 
+---
+Task ID: 13 (user request: automatic hourly backup)
+Agent: Z.ai Code (main)
+Task: Set up automatic database backup every 1 hour.
+
+Work Log:
+- Reviewed worklog (Tasks 1-12). Project had 12 sections including Backup & Restore.
+- No system cron available on the server, so created a standalone background scheduler script.
+- **New: Auto-Backup Scheduler** (`scripts/auto-backup.ts`):
+  - Standalone Bun script that runs as a background process.
+  - On startup: creates an immediate backup, then schedules recurring backups every 1 hour via `setInterval`.
+  - Each backup: WAL checkpoint → copy DB file → count tables + records → log to BackupLog table (triggeredBy: "Auto-Backup Scheduler").
+  - Auto-cleanup: keeps only the latest 24 auto-backups (deletes older ones automatically).
+  - Log file: `/home/z/my-project/.zscripts/auto-backup.log`.
+  - Started as background process: `(bun run scripts/auto-backup.ts > ... &)`.
+- **New: Auto-Backup Status API** (`/api/admin/backup/status`):
+  - Returns: schedulerRunning (checks log file freshness), lastAutoBackup (from BackupLog), nextBackupAt (last + 1hr), autoBackupCount, autoBackupFiles, interval.
+- **Updated: Backup View UI** — Added a prominent auto-backup status banner below the DB info card:
+  - Green border + "Active" badge with pulsing dot when scheduler is running.
+  - Shows: "Runs every 1 hour · N auto-backups created · N files stored".
+  - Shows last auto-backup time and next backup time.
+  - Amber border + "Paused" badge when scheduler is not running, with instructions to start it.
+  - VLM confirmed: banner renders with Active badge, last backup "3m ago", next backup time, all stats correct.
+- Verified: 3 auto-backups created successfully (35-36 records each, 156 KB each). Process is running as PID 4959.
+- Lint clean (0 errors / 0 warnings). Dev server stable, all routes 200, no console errors.
+
+Stage Summary:
+- Automatic hourly backup is now running. Every 1 hour, a new backup is created automatically with full record/table counts, logged to the BackupLog, and old auto-backups (>24) are cleaned up.
+- The Backup view shows a live status banner indicating the scheduler is Active, last backup time, next backup time, and total auto-backup count.
+- All backup operations (manual + automatic) are visible in the Backup Activity log with the triggering admin/system name.
+
+Unresolved / next-phase recommendations:
+- Add cloud storage export (S3) for offsite backups.
+- Add 2FA (TOTP) for super_admin accounts.
+- Wire the campaign impressions/clicks tracking to the end-user app.
+- Consider adding email notifications when an auto-backup fails.
+
+
 
 
 

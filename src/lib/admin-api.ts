@@ -160,6 +160,7 @@ export const adminApi = {
 
   // Backup & Restore
   backupList: () => api("/api/admin/backup"),
+  backupStatus: () => api("/api/admin/backup/status"),
   createBackup: () => api("/api/admin/backup", { method: "POST" }),
   restoreBackup: (filename: string) =>
     api(`/api/admin/backup/${filename}`, { method: "POST" }),
