@@ -5,7 +5,7 @@ import { useEffect, useState } from "react"
 import {
   LayoutDashboard, Users, CreditCard, MonitorSmartphone, Megaphone,
   Settings as SettingsIcon, ScrollText, UserCog, Search, CornerDownLeft,
-  User as UserIcon, ArrowRight, Sun, Moon, LogOut, TrendingUp, Server, Radio, Database,
+  User as UserIcon, ArrowRight, Sun, Moon, LogOut, TrendingUp, Server, Radio, Database, Wallet,
 } from "lucide-react"
 import {
   CommandDialog, CommandEmpty, CommandGroup, CommandInput,
@@ -58,6 +58,7 @@ export function CommandPalette({
     { key: "audit-logs", label: "Audit Logs", icon: ScrollText, shortcut: "G L" },
     { key: "system", label: "System", icon: Server, shortcut: "G Y" },
     { key: "backup", label: "Backup & Restore", icon: Database, shortcut: "G B" },
+    { key: "payment", label: "Payment Management", icon: Wallet, shortcut: "G P" },
   ]
 
   function runNav(key: ViewKey) {

@@ -7,6 +7,7 @@ import {
   Settings as SettingsIcon, ScrollText, UserCog, HeartPulse, LogOut,
   Menu, X, Moon, Sun, Search, ChevronRight, Bell, Command as CommandIcon,
   TrendingUp, Server, KeyRound, Keyboard as KeyboardIcon, Radio, Database,
+  Wallet,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -33,6 +34,7 @@ import { AdminsView } from "@/components/admin/views/admins"
 import { SystemView } from "@/components/admin/views/system"
 import { MarketingView } from "@/components/admin/views/marketing"
 import { BackupView } from "@/components/admin/views/backup"
+import { PaymentView } from "@/components/admin/views/payment"
 import { CommandPalette } from "@/components/admin/command-palette"
 import { NotificationCenter } from "@/components/admin/notification-center"
 import { ChangePasswordDialog } from "@/components/admin/change-password-dialog"
@@ -42,7 +44,7 @@ import { MySessionsDialog } from "@/components/admin/my-sessions-dialog"
 
 export type ViewKey =
   | "dashboard" | "analytics" | "users" | "subscriptions" | "sessions"
-  | "announcements" | "marketing" | "settings" | "audit-logs" | "admins" | "system" | "backup"
+  | "announcements" | "marketing" | "settings" | "audit-logs" | "admins" | "system" | "backup" | "payment"
 
 const navGroups: Array<{
   label: string
@@ -73,6 +75,7 @@ const navGroups: Array<{
       { key: "audit-logs", label: "Audit Logs", icon: ScrollText, description: "Action history" },
       { key: "system", label: "System", icon: Server, description: "DB, health & feature flags" },
       { key: "backup", label: "Backup & Restore", icon: Database, description: "Database snapshots & recovery" },
+      { key: "payment", label: "Payment Management", icon: Wallet, description: "Gateway config & live mode (Super Admin)" },
     ],
   },
 ]
@@ -305,6 +308,7 @@ export function AdminApp({ admin, onLogout }: { admin: AdminUser; onLogout: () =
           {view === "audit-logs" && <AuditLogsView />}
           {view === "system" && <SystemView onNavigate={setView} />}
           {view === "backup" && <BackupView />}
+          {view === "payment" && <PaymentView isSuperAdmin={admin.role === "super_admin"} />}
         </main>
 
         {/* Footer */}

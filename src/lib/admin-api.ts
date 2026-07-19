@@ -171,4 +171,15 @@ export const adminApi = {
     Object.entries(params).forEach(([k, v]) => q.set(k, String(v)))
     return api(`/api/admin/backup-logs?${q.toString()}`)
   },
+
+  // Payment Management
+  payment: () => api("/api/admin/payment"),
+  createPaymentConfig: (data: Record<string, unknown>) =>
+    api("/api/admin/payment", { method: "POST", json: data }),
+  updatePaymentConfig: (id: string, data: Record<string, unknown>) =>
+    api(`/api/admin/payment/${id}`, { method: "PATCH", json: data }),
+  deletePaymentConfig: (id: string) =>
+    api(`/api/admin/payment/${id}`, { method: "DELETE" }),
+  testPaymentConfig: (configId: string) =>
+    api("/api/admin/payment/test", { method: "POST", json: { configId } }),
 }

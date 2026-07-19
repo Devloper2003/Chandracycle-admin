@@ -194,3 +194,48 @@ model BackupLog {
   message     String?  // error message or details
   createdAt   DateTime @default(now())
 }
+
+// ---- Payment gateway configuration ----
+model PaymentConfig {
+  id              String   @id @default(cuid())
+  gateway         String   @default("razorpay") // razorpay | stripe | upi | manual
+  displayName     String   @default("Razorpay")
+  apiKey          String?  // public key / key_id
+  apiSecret       String?  // secret key / key_secret (masked in UI)
+  merchantId      String?  // merchant ID / account ID
+  webhookSecret   String?  // webhook signing secret
+  webhookUrl      String?  // our endpoint that receives webhooks
+  paymentLinkUrl  String?  // URL the main app uses to initiate payments
+  successUrl      String?  // redirect URL after success
+  failureUrl      String?  // redirect URL after failure
+  mode            String   @default("test") // test | live
+  active          Boolean  @default(true)
+  currency        String   @default("INR")
+  supportedMethods String? // JSON: ["upi","card","netbanking","wallet"]
+  lastSyncedAt    DateTime?
+  lastSyncStatus  String?  // success | failed | pending
+  lastSyncMessage String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+// ---- Payment transactions (synced from main app) ----
+model PaymentTransaction {
+  id              String   @id @default(cuid())
+  txnId           String?  // gateway transaction ID
+  orderId         String?  // our internal order ID
+  userId          String?
+  userEmail       String?
+  userName        String?
+  amount          Float    // in paise or smallest currency unit
+  currency        String   @default("INR")
+  status          String   @default("created") // created | authorized | captured | failed | refunded
+  method          String?  // upi | card | netbanking | wallet
+  gateway         String?  // razorpay | stripe | upi
+  description     String?
+  errorMsg        String?
+  syncedAt        DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+

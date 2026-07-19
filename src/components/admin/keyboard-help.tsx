@@ -35,6 +35,7 @@ const SHORTCUT_GROUPS: Array<{
       { keys: ["G", "L"], description: "Go to Audit Logs", action: "audit-logs" },
       { keys: ["G", "Y"], description: "Go to System", action: "system" },
       { keys: ["G", "B"], description: "Go to Backup & Restore", action: "backup" },
+      { keys: ["G", "P"], description: "Go to Payment Management", action: "payment" },
     ],
   },
 ]
