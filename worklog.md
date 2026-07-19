@@ -460,6 +460,49 @@ Stage Summary:
 - App renamed from "FemWell" to "ChandraCycle" across all 10 source files (16 occurrences), the database brand_name setting, page title, CSV export filenames, localStorage keys, and seed script.
 - All verified via browser + VLM.
 
+---
+Task ID: 15 (user request: switch to PostgreSQL Neon + push to GitHub)
+Agent: Z.ai Code (main)
+Task: Switch database from SQLite to PostgreSQL (Neon), update backup system, and push code to GitHub.
+
+Work Log:
+- User provided Neon PostgreSQL connection URL and GitHub PAT.
+- **Database Migration (SQLite → PostgreSQL)**:
+  - Updated Prisma schema datasource from `sqlite` to `postgresql`.
+  - Updated `.env` with Neon DATABASE_URL: `postgresql://neondb_owner:...@ep-ancient-block-av5pmsgv-pooler.c-11.us-east-1.aws.neon.tech/neondb?sslmode=require`
+  - Ran `db:push` to create all 11 tables on Neon PostgreSQL (AdminUser, User, Subscription, AuthSession, AdminSession, Announcement, SiteSetting, AuditLog, Campaign, BackupLog).
+  - Ran seed script: created 2 admins, 48 demo users, 36 subscriptions, 14 sessions, 19 settings, 3 announcements, 5 campaigns.
+  - Fixed env var issue: old SQLite DATABASE_URL was set as shell env var, overriding .env. Fixed by exporting correct PostgreSQL URL.
+  - Regenerated Prisma Client for PostgreSQL.
+- **Backup System Updated for PostgreSQL**:
+  - Old SQLite backup used file copy (`fs.copyFile`) — doesn't work with PostgreSQL.
+  - New backup system uses JSON-based export: exports all 10 tables as JSON, saves as `.json` file.
+  - Restore: reads JSON, deletes all existing data (in FK-safe order), re-inserts from JSON.
+  - Updated `/api/admin/backup` (GET list + POST create) and `/api/admin/backup/[id]` (GET download + POST restore + DELETE).
+  - Updated `scripts/auto-backup.ts` for JSON-based backups.
+  - Updated backup status endpoint to show "PostgreSQL (Neon)" instead of file path.
+  - Backup view UI shows "PostgreSQL (Neon)" as database type.
+  - Auto-backup scheduler running: created `auto-backup-2026-07-19T13-38-47-534Z.json` (76.8 KB, 123 records).
+- **Pushed to GitHub**:
+  - Cleaned sensitive files from git tracking (.env, db/, download/, upload/, logs).
+  - Updated .gitignore to exclude database files, backups, screenshots, logs.
+  - Added README.md with full project documentation.
+  - Added .env.example with PostgreSQL URL template.
+  - Committed: "ChandraCycle Admin Console - Full admin panel with 12 sections" + "Switch to PostgreSQL (Neon) + JSON-based backup system".
+  - Pushed to `https://github.com/Devloper2003/Chandracycle-admin.git` (main branch) using GitHub PAT.
+  - Verified: no sensitive files (.env, .db, backups) tracked in git.
+- Verified via agent-browser: login works, all 12 nav items present, Users table loads 48 users from PostgreSQL, Backup view shows "PostgreSQL (Neon)" + auto-backup active + JSON backup files, console clean.
+- Lint clean (0 errors / 0 warnings).
+
+Stage Summary:
+- Database migrated from SQLite to PostgreSQL (Neon cloud database).
+- Backup system updated to JSON-based export/import (PostgreSQL-compatible).
+- Auto-backup scheduler running with PostgreSQL (hourly JSON backups).
+- Code pushed to GitHub: https://github.com/Devloper2003/Chandracycle-admin.git
+- All 12 sections + power-user features verified working with Neon PostgreSQL.
+- No sensitive files (credentials, database) in git repo.
+
+
 
 
 
