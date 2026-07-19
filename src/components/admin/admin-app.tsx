@@ -143,7 +143,7 @@ export function AdminApp({ admin, onLogout }: { admin: AdminUser; onLogout: () =
   }, [view])
 
   return (
-    <div className="min-h-screen flex bg-background">
+    <div className="min-h-screen flex bg-background" style={{ paddingTop: "env(safe-area-inset-top)" }}>
       {/* Desktop sidebar — sticky, full viewport height */}
       <aside className="hidden lg:flex w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar sticky top-0 h-screen">
         <SidebarContent view={view} setView={setView} admin={admin} onLogout={handleLogout} />
@@ -151,7 +151,7 @@ export function AdminApp({ admin, onLogout }: { admin: AdminUser; onLogout: () =
 
       {/* Mobile sidebar */}
       <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
-        <SheetContent side="left" className="w-72 p-0 bg-sidebar">
+        <SheetContent side="left" className="w-[280px] sm:w-72 p-0 bg-sidebar">
           <SidebarContent
             view={view}
             setView={(v) => { setView(v); setMobileNavOpen(false) }}
@@ -163,21 +163,21 @@ export function AdminApp({ admin, onLogout }: { admin: AdminUser; onLogout: () =
 
       {/* Main */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Topbar — fixed/sticky */}
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-background/95 backdrop-blur-md px-4 lg:px-6 shadow-sm">
+        {/* Topbar — fixed/sticky, mobile-optimized */}
+        <header className="sticky top-0 z-30 flex h-14 sm:h-16 items-center gap-2 sm:gap-3 border-b border-border bg-background/95 backdrop-blur-md px-3 sm:px-4 lg:px-6 shadow-sm">
           <Button
             variant="ghost"
             size="icon"
-            className="lg:hidden"
+            className="lg:hidden shrink-0"
             onClick={() => setMobileNavOpen(true)}
           >
             <Menu className="size-5" />
           </Button>
 
-          <div className="hidden sm:flex items-center gap-1.5 text-sm">
+          <div className="hidden md:flex items-center gap-1.5 text-sm shrink-0">
             <span className="text-muted-foreground">Console</span>
             <ChevronRight className="size-3.5 text-muted-foreground" />
-            <span className="font-medium">{currentNav.label}</span>
+            <span className="font-medium truncate max-w-32">{currentNav.label}</span>
           </div>
 
           <div className="flex-1" />
@@ -287,14 +287,15 @@ export function AdminApp({ admin, onLogout }: { admin: AdminUser; onLogout: () =
           </DropdownMenu>
         </header>
 
-        {/* Content — smooth scroll enabled */}
-        <main className="flex-1 min-w-0 p-4 lg:p-6 scroll-smooth">
-          <div className="mb-5 flex items-end justify-between gap-4">
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight">{currentNav.label}</h1>
-              <p className="text-sm text-muted-foreground">{currentNav.description}</p>
+        {/* Content — smooth scroll enabled, max-width for large screens */}
+        <main className="flex-1 min-w-0 p-3 sm:p-4 lg:p-5 scroll-smooth">
+          <div className="mx-auto max-w-7xl">
+            <div className="mb-4 flex items-end justify-between gap-3">
+              <div className="min-w-0">
+                <h1 className="text-xl sm:text-2xl font-bold tracking-tight truncate">{currentNav.label}</h1>
+                <p className="text-xs sm:text-sm text-muted-foreground truncate">{currentNav.description}</p>
+              </div>
             </div>
-          </div>
 
           {view === "dashboard" && <DashboardView onNavigate={setView} onOpenUser={(id) => { setView("users"); setOpenUserId(id) }} />}
           {view === "analytics" && <AnalyticsView />}
@@ -309,10 +310,11 @@ export function AdminApp({ admin, onLogout }: { admin: AdminUser; onLogout: () =
           {view === "system" && <SystemView onNavigate={setView} />}
           {view === "backup" && <BackupView />}
           {view === "payment" && <PaymentView isSuperAdmin={admin.role === "super_admin"} />}
+          </div>
         </main>
 
         {/* Footer */}
-        <footer className="mt-auto border-t border-border bg-card/50 px-4 lg:px-6 py-3 text-xs text-muted-foreground flex flex-wrap items-center justify-between gap-2">
+        <footer className="mt-auto border-t border-border bg-card/50 px-3 sm:px-4 lg:px-6 py-2.5 text-xs text-muted-foreground flex flex-wrap items-center justify-between gap-2" style={{ paddingBottom: "max(0.625rem, env(safe-area-inset-bottom))" }}>
           <span>© {new Date().getFullYear()} ChandraCycle · Operations Console</span>
           <span className="flex items-center gap-3">
             <kbd className="hidden sm:inline-flex h-5 items-center gap-0.5 rounded border border-border bg-muted px-1.5 font-mono text-[10px]">⌘K</kbd>

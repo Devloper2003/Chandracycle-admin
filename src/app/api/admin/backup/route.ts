@@ -21,7 +21,7 @@ export async function GET() {
   const files = await fs.readdir(BACKUP_DIR)
   const backups: Array<{ filename: string; size: number; createdAt: string }> = []
   for (const f of files) {
-    if (!f.endsWith(".json") && !f.endsWith(".db")) continue
+    if (!f.endsWith(".json")) continue  // Only JSON backups (PostgreSQL era)
     const fp = path.join(BACKUP_DIR, f)
     const stat = await fs.stat(fp)
     backups.push({ filename: f, size: stat.size, createdAt: stat.mtime.toISOString() })
