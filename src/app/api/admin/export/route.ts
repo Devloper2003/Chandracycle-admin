@@ -37,14 +37,14 @@ export async function GET(req: NextRequest) {
     if (status !== "all") where.accountStatus = status
     if (subStatus !== "all") where.subscriptionStatus = subStatus
     if (tier !== "all") where.subscriptionTier = tier
-    if (provider !== "all") where.authProvider = provider
+    if (provider !== "all") where.provider = provider
 
     const users = await db.user.findMany({
       where,
       orderBy: { createdAt: "desc" },
       select: {
         id: true, name: true, email: true, phone: true, city: true, country: true,
-        dateOfBirth: true, authProvider: true, emailVerified: true,
+        dateOfBirth: true, provider: true, emailVerified: true,
         subscriptionTier: true, subscriptionStatus: true, subscriptionPlan: true,
         subscriptionStart: true, subscriptionEnd: true, trialEndDate: true,
         accountStatus: true, banReason: true, notes: true,
@@ -52,7 +52,7 @@ export async function GET(req: NextRequest) {
       },
     })
 
-    const headers = ["id", "name", "email", "phone", "city", "country", "dateOfBirth", "authProvider", "emailVerified", "subscriptionTier", "subscriptionStatus", "subscriptionPlan", "subscriptionStart", "subscriptionEnd", "trialEndDate", "accountStatus", "banReason", "notes", "lastLoginAt", "createdAt"]
+    const headers = ["id", "name", "email", "phone", "city", "country", "dateOfBirth", "provider", "emailVerified", "subscriptionTier", "subscriptionStatus", "subscriptionPlan", "subscriptionStart", "subscriptionEnd", "trialEndDate", "accountStatus", "banReason", "notes", "lastLoginAt", "createdAt"]
     const lines = [headers.join(",")]
     for (const u of users) {
       lines.push(headers.map((h) => escape((u as Record<string, unknown>)[h])).join(","))

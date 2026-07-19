@@ -32,7 +32,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     }
     // password reset
     if (typeof body.password === "string" && body.password.length > 0) {
-      data.passwordHash = hashPassword(body.password)
+      data.password = hashPassword(body.password)
     }
     const user = await db.user.update({ where: { id }, data })
     await logAction({

@@ -30,7 +30,7 @@ type Analytics = {
   }
   planRevenue: Array<{ plan: string; revenue: number; count: number }>
   topCities: Array<{ city: string; total: number; premium: number; premiumRate: number }>
-  authProviders: Array<{ name: string; value: number; color: string }>
+  providers: Array<{ name: string; value: number; color: string }>
   revenueByMonth: Array<{ month: string; revenue: number; count: number }>
   signupsByMonth: Array<{ month: string; total: number; premium: number }>
   cohorts: Array<{
@@ -228,8 +228,8 @@ export function AnalyticsView() {
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
-              {data.authProviders.map((p, i) => {
-                const total = data.authProviders.reduce((a, b) => a + b.value, 0) || 1
+              {data.providers.map((p, i) => {
+                const total = data.providers.reduce((a, b) => a + b.value, 0) || 1
                 const pct = Math.round((p.value / total) * 100)
                 return (
                   <div key={p.name}>
@@ -245,7 +245,7 @@ export function AnalyticsView() {
               })}
             </div>
             <div className="mt-4 pt-4 border-t border-border text-center">
-              <p className="text-2xl font-bold">{formatNumber(data.authProviders.reduce((a, b) => a + b.value, 0))}</p>
+              <p className="text-2xl font-bold">{formatNumber(data.providers.reduce((a, b) => a + b.value, 0))}</p>
               <p className="text-xs text-muted-foreground">Total registered users</p>
             </div>
           </CardContent>

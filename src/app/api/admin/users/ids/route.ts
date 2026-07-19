@@ -29,7 +29,7 @@ export async function GET(req: NextRequest) {
   if (status !== "all") where.accountStatus = status
   if (subStatus !== "all") where.subscriptionStatus = subStatus
   if (tier !== "all") where.subscriptionTier = tier
-  if (provider !== "all") where.authProvider = provider
+  if (provider !== "all") where.provider = provider
 
   const users = await db.user.findMany({
     where,

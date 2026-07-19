@@ -38,7 +38,7 @@ import { useSavedFilters } from "@/hooks/use-saved-filters"
 import { Bookmark, BookmarkPlus, X as XIcon, Star } from "lucide-react"
 
 function toCsv(rows: EndUser[]): string {
-  const headers = ["id", "name", "email", "phone", "city", "country", "authProvider", "accountStatus", "subscriptionTier", "subscriptionStatus", "subscriptionPlan", "subscriptionEnd", "createdAt", "lastLoginAt"]
+  const headers = ["id", "name", "email", "phone", "city", "country", "provider", "accountStatus", "subscriptionTier", "subscriptionStatus", "subscriptionPlan", "subscriptionEnd", "createdAt", "lastLoginAt"]
   const escape = (v: unknown) => {
     const s = v === null || v === undefined ? "" : String(v)
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
@@ -732,7 +732,7 @@ function UserDetailDrawer({ userId, onClose, onChanged }: { userId: string | nul
                   <AccountStatusBadge status={user.accountStatus} />
                   <SubStatusBadge status={user.subscriptionStatus} />
                   <TierBadge tier={user.subscriptionTier} />
-                  <ProviderBadge provider={user.authProvider} />
+                  <ProviderBadge provider={user.provider} />
                 </div>
               </div>
             </div>
@@ -1009,7 +1009,7 @@ function CreateUserDialog({ open, onOpenChange, onCreated }: { open: boolean; on
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ email, name, phone, city, authProvider: provider, password }),
+        body: JSON.stringify({ email, name, phone, city, provider: provider, password }),
       })
       if (!res.ok) {
         const d = await res.json().catch(() => ({}))

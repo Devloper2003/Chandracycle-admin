@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
       data: {
         email: email.toLowerCase().trim(),
         name,
-        passwordHash: hashPassword(password),
+        password: hashPassword(password),
         role: role || "admin",
         avatar: name.split(" ").map((s: string) => s[0]).join("").slice(0, 2).toUpperCase(),
       },

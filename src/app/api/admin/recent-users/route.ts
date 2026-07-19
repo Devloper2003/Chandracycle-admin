@@ -19,7 +19,7 @@ export async function GET() {
       email: true,
       name: true,
       city: true,
-      authProvider: true,
+      provider: true,
       subscriptionTier: true,
       subscriptionStatus: true,
       accountStatus: true,

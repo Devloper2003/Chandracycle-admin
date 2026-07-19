@@ -49,7 +49,7 @@ async function main() {
   const cities = ["Mumbai", "Delhi", "Bengaluru", "Hyderabad", "Pune", "Chennai", "Kolkata", "Ahmedabad", "Jaipur", "Kochi"]
   const statuses: Array<"active" | "suspended" | "banned" | "pending"> = ["active", "active", "active", "active", "suspended", "banned", "pending"]
   const subStatuses: Array<"trialing" | "active" | "expired" | "cancelled" | "suspended" | "none"> = ["trialing", "active", "active", "expired", "cancelled", "suspended", "none", "active"]
-  const authProviders = ["email", "google", "apple"]
+  const providers = ["email", "google", "apple"]
   const plans = ["monthly", "yearly"]
 
   const now = Date.now()
@@ -61,7 +61,7 @@ async function main() {
     const lname = lastNames[(i * 3) % lastNames.length]
     const name = `${fname} ${lname}`
     const email = `${fname.toLowerCase()}.${lname.toLowerCase()}${i}@example.com`
-    const provider = authProviders[i % authProviders.length]
+    const provider = providers[i % providers.length]
     const accountStatus = statuses[i % statuses.length]
     const subStatus = subStatuses[i % subStatuses.length]
     const tier = subStatus === "active" ? "premium" : i % 4 === 0 ? "premium" : "basic"
@@ -90,9 +90,8 @@ async function main() {
         city: cities[i % cities.length],
         height: 150 + (i % 30),
         weight: 45 + (i % 35),
-        authProvider: provider,
-        passwordHash: provider === "email" ? hashPassword("password123") : null,
-        providerUserId: provider !== "email" ? `oauth_${i}_${email}` : null,
+        provider: provider,
+        password: provider === "email" ? hashPassword("password123") : null,
         emailVerified: i % 5 !== 0,
         subscriptionTier: tier,
         subscriptionStatus: subStatus,

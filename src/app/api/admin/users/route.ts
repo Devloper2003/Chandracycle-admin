@@ -31,7 +31,7 @@ export async function GET(req: NextRequest) {
   if (status !== "all") where.accountStatus = status
   if (subStatus !== "all") where.subscriptionStatus = subStatus
   if (tier !== "all") where.subscriptionTier = tier
-  if (provider !== "all") where.authProvider = provider
+  if (provider !== "all") where.provider = provider
 
   const orderBy: Record<string, "asc" | "desc"> = { [sort]: order }
 
@@ -57,7 +57,7 @@ export async function GET(req: NextRequest) {
       city: u.city,
       country: u.country,
       dateOfBirth: u.dateOfBirth,
-      authProvider: u.authProvider,
+      provider: u.provider,
       emailVerified: u.emailVerified,
       subscriptionTier: u.subscriptionTier,
       subscriptionStatus: u.subscriptionStatus,
@@ -86,7 +86,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json()
-    const { email, name, phone, city, country, dateOfBirth, authProvider, password } = body
+    const { email, name, phone, city, country, dateOfBirth, provider, password } = body
     if (!email) return NextResponse.json({ error: "Email is required" }, { status: 400 })
 
     const existing = await db.user.findUnique({ where: { email: email.toLowerCase().trim() } })
@@ -101,8 +101,8 @@ export async function POST(req: NextRequest) {
         city,
         country,
         dateOfBirth,
-        authProvider: authProvider || "email",
-        passwordHash: password ? hashPassword(password) : null,
+        provider: provider || "email",
+        password: password ? hashPassword(password) : null,
       },
     })
 

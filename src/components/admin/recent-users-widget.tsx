@@ -18,7 +18,7 @@ type RecentUser = {
   email: string
   name: string | null
   city: string | null
-  authProvider: string
+  provider: string
   subscriptionTier: string
   subscriptionStatus: string
   accountStatus: string

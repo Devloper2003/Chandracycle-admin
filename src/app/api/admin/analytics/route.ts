@@ -69,10 +69,10 @@ export async function GET() {
     .slice(0, 8)
 
   // Auth provider breakdown
-  const authProviders = [
-    { name: "Email", value: await db.user.count({ where: { authProvider: "email" } }), color: "var(--chart-1)" },
-    { name: "Google", value: await db.user.count({ where: { authProvider: "google" } }), color: "var(--chart-4)" },
-    { name: "Apple", value: await db.user.count({ where: { authProvider: "apple" } }), color: "var(--chart-3)" },
+  const providers = [
+    { name: "Email", value: await db.user.count({ where: { provider: "email" } }), color: "var(--chart-1)" },
+    { name: "Google", value: await db.user.count({ where: { provider: "google" } }), color: "var(--chart-4)" },
+    { name: "Apple", value: await db.user.count({ where: { provider: "apple" } }), color: "var(--chart-3)" },
   ]
 
   // Revenue trend last 6 months (already in stats, recompute for analytics)
@@ -213,7 +213,7 @@ export async function GET() {
     },
     planRevenue,
     topCities,
-    authProviders,
+    providers,
     revenueByMonth,
     signupsByMonth,
     cohorts,
