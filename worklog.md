@@ -502,6 +502,38 @@ Stage Summary:
 - All 12 sections + power-user features verified working with Neon PostgreSQL.
 - No sensitive files (credentials, database) in git repo.
 
+---
+Task ID: 16 (user request: payment management tab)
+Agent: Z.ai Code (main)
+Task: Add a Payment Management tab (super admin only) to manage the payment receiving link/API, sync with the main app, and make it ready to go live.
+
+Work Log:
+- **New: Payment Management Tab** (Super Admin only):
+  - Added `PaymentConfig` model to Prisma (gateway, displayName, apiKey, apiSecret, merchantId, webhookSecret, webhookUrl, paymentLinkUrl, successUrl, failureUrl, mode, active, currency, supportedMethods, lastSyncedAt, lastSyncStatus, lastSyncMessage). Pushed to Neon PostgreSQL.
+  - Added `PaymentTransaction` model (txnId, orderId, userId, userEmail, userName, amount, currency, status, method, gateway, description, errorMsg, syncedAt).
+  - API endpoints: GET/POST `/api/admin/payment` (list configs + transactions + stats, create config), PATCH/DELETE `/api/admin/payment/[id]` (update/delete config), POST `/api/admin/payment/test` (connection test with 7 checks).
+  - Seeded: Razorpay (test mode, active) + UPI Direct (live mode, inactive) configs + 8 demo transactions.
+  - Built `PaymentView` (`src/components/admin/views/payment.tsx`):
+    - **Live/Test status banner**: green "Payment Gateway Live" or amber "Payment Gateway in Test Mode" with mode badge + active gateway name.
+    - **4 stat cards**: Total Revenue, Transactions (with success rate), Failed, Refunded.
+    - **Connection Test Results card**: 7 checks (API Key, API Secret, Merchant ID, Webhook URL, Payment Link URL, Success URL, Failure URL) with pass/fail/warn status. "Ready to go live!" section with "Go Live" button when all checks pass in test mode.
+    - **Payment Gateways section**: config cards with gateway icon, display name, masked API key, payment link URL, webhook URL, currency, last sync status. Actions: Activate, Test Connection, Edit, Delete. Mode toggle (Test ↔ Live) with confirm.
+    - **Recent Transactions table**: order ID, user, amount, method, status badge, date — synced from main app.
+    - **Payment Config Form dialog**: gateway type, display name, API key, API secret (with show/hide), merchant ID, webhook secret, payment link URL, webhook URL, success/failure URLs, mode (test/live), currency. Secrets are masked in list view.
+  - Super admin only: non-super-admins see "Super Admin Access Required" message.
+  - Added to sidebar nav (Wallet icon, "Control" group), command palette (`G P`), keyboard help.
+  - Verified: test connection ran 7 checks (all passed), "Ready to go live!" section appeared, transactions table loaded 8 demo transactions, all API routes 200.
+  - VLM confirmed all 5 sections render cleanly.
+- Pushed to GitHub: commit "Add Payment Management tab (Super Admin only)".
+- Lint clean (0 errors / 0 warnings).
+
+Stage Summary:
+- Admin console now has **13 sections** (added Payment Management) + 11 power-user features.
+- Payment Management: super admin can configure payment gateway (Razorpay/Stripe/UPI), manage API keys, set webhook/payment link URLs, test connection, switch between test/live mode, view synced transactions.
+- "Ready to go live" flow: test connection → all checks pass → "Go Live" button → switch to live mode.
+- Code pushed to GitHub.
+
+
 
 
 
