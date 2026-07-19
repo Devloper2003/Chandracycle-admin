@@ -84,7 +84,7 @@ export function DashboardView({ onNavigate, onOpenUser }: { onNavigate: (v: View
         <div className="relative flex items-center justify-between gap-4 flex-wrap">
           <div>
             <h2 className="text-lg font-semibold flex items-center gap-2">
-              <span className="text-gradient">FemWell Operations</span>
+              <span className="text-gradient">ChandraCycle Operations</span>
               <span className="inline-flex size-2 rounded-full bg-emerald-500 animate-pulse" />
             </h2>
             <p className="text-sm text-muted-foreground mt-0.5">All systems operational · {formatNumber(t.totalUsers)} users · {formatCurrency(t.mrr)} MRR</p>

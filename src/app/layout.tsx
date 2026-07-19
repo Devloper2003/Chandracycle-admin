@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Admin Console · FemWell",
+  title: "Admin Console · ChandraCycle",
   description: "Administrative control panel for user accounts, subscriptions and site configuration.",
 };
 

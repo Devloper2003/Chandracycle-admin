@@ -16,7 +16,7 @@ export type SavedFilter = {
   createdAt: string
 }
 
-const STORAGE_KEY = "femwell_saved_filters"
+const STORAGE_KEY = "chandracycle_saved_filters"
 
 function load(): SavedFilter[] {
   if (typeof window === "undefined") return []

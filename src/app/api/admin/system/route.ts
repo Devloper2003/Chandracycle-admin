@@ -68,7 +68,7 @@ export async function GET() {
     featureFlags,
     recentAdmins,
     meta: {
-      brandName: settingsMap.brand_name || "FemWell",
+      brandName: settingsMap.brand_name || "ChandraCycle",
       currency: settingsMap.currency || "INR",
       maintenanceMode: settingsMap.maintenance_mode === "true",
       newSignups: settingsMap.new_signups === "true",

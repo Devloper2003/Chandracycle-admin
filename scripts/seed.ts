@@ -170,7 +170,7 @@ async function main() {
     "feature_doctor_finder": "true",
     "max_free_insights_per_day": "3",
     "support_email": "support@healthapp.com",
-    "brand_name": "FemWell",
+    "brand_name": "ChandraCycle",
     "currency": "INR",
   }
   for (const [key, value] of Object.entries(defaults)) {
@@ -184,7 +184,7 @@ async function main() {
   // ---- Default announcements ----
   await db.announcement.create({
     data: {
-      title: "Welcome to FemWell Premium",
+      title: "Welcome to ChandraCycle Premium",
       message: "Unlock AI coach, hormone intelligence & more with Premium. Start your 7-day free trial today.",
       type: "info",
       audience: "free",

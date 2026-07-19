@@ -202,7 +202,7 @@ export function UsersView({ openUserId, onOpenUserConsumed }: { openUserId?: str
     const rows = scope === "selected" ? users.filter((u) => selected.has(u.id)) : users
     if (rows.length === 0) { toast.error("No users to export"); return }
     const csv = toCsv(rows)
-    downloadCsv(`femwell-users-${scope}-${new Date().toISOString().slice(0, 10)}.csv`, csv)
+    downloadCsv(`chandracycle-users-${scope}-${new Date().toISOString().slice(0, 10)}.csv`, csv)
     toast.success(`Exported ${rows.length} user${rows.length !== 1 ? "s" : ""} to CSV`)
   }
 

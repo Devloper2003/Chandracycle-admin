@@ -46,7 +46,7 @@ export function LoginScreen({ onSuccess }: { onSuccess: (admin: { id: string; em
           <div className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/30">
             <HeartPulse className="size-7" />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight">FemWell Admin</h1>
+          <h1 className="text-2xl font-bold tracking-tight">ChandraCycle Admin</h1>
           <p className="mt-1 text-sm text-muted-foreground">Operations & Control Console</p>
         </div>
 
@@ -116,7 +116,7 @@ export function LoginScreen({ onSuccess }: { onSuccess: (admin: { id: string; em
         </Card>
 
         <p className="mt-6 text-center text-xs text-muted-foreground">
-          FemWell Operations Console · Authorized personnel only
+          ChandraCycle Operations Console · Authorized personnel only
         </p>
       </div>
     </div>

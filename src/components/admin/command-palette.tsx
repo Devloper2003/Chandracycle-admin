@@ -156,7 +156,7 @@ export function CommandPalette({
           <CornerDownLeft className="size-3" /> to select
         </span>
         <span className="flex items-center gap-1">
-          <Search className="size-3" /> powered by FemWell Console
+          <Search className="size-3" /> powered by ChandraCycle Console
         </span>
       </div>
     </CommandDialog>

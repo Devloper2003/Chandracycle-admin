@@ -309,7 +309,7 @@ export function AdminApp({ admin, onLogout }: { admin: AdminUser; onLogout: () =
 
         {/* Footer */}
         <footer className="mt-auto border-t border-border bg-card/50 px-4 lg:px-6 py-3 text-xs text-muted-foreground flex flex-wrap items-center justify-between gap-2">
-          <span>© {new Date().getFullYear()} FemWell · Operations Console</span>
+          <span>© {new Date().getFullYear()} ChandraCycle · Operations Console</span>
           <span className="flex items-center gap-3">
             <kbd className="hidden sm:inline-flex h-5 items-center gap-0.5 rounded border border-border bg-muted px-1.5 font-mono text-[10px]">⌘K</kbd>
             <span>Session: {admin.email} · Last sync {timeAgo(new Date().toISOString())}</span>
@@ -355,7 +355,7 @@ function SidebarContent({
           <span className="absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full bg-emerald-500 ring-2 ring-sidebar" />
         </div>
         <div className="flex flex-col leading-tight">
-          <span className="text-sm font-bold">FemWell</span>
+          <span className="text-sm font-bold">ChandraCycle</span>
           <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Admin Console</span>
         </div>
       </div>

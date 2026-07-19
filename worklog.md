@@ -432,6 +432,35 @@ Unresolved / next-phase recommendations:
 - Wire the campaign impressions/clicks tracking to the end-user app.
 - Consider adding email notifications when an auto-backup fails.
 
+---
+Task ID: 14 (user request: rename FemWell to ChandraCycle)
+Agent: Z.ai Code (main)
+Task: Update the app name from "FemWell" to "ChandraCycle" everywhere.
+
+Work Log:
+- Searched codebase for all "FemWell", "femwell", and "FEMWELL" occurrences — found 16 across 10 files.
+- Replaced all using sed: `FemWell → ChandraCycle`, `femwell → chandracycle`, `FEMWELL → CHANDRACYCLE`.
+- Files updated:
+  - `src/components/admin/views/dashboard.tsx` — "ChandraCycle Operations" banner
+  - `src/components/admin/views/users.tsx` — CSV export filename prefix
+  - `src/components/admin/login-screen.tsx` — "ChandraCycle Admin" title + footer text
+  - `src/components/admin/command-palette.tsx` — "powered by ChandraCycle Console"
+  - `src/components/admin/admin-app.tsx` — sidebar brand "ChandraCycle" + footer copyright
+  - `src/app/layout.tsx` — page title "Admin Console · ChandraCycle"
+  - `src/app/api/admin/system/route.ts` — default brandName fallback
+  - `src/app/api/admin/export/route.ts` — all 4 CSV export filenames (users, subscriptions, audit-logs, sessions)
+  - `src/hooks/use-saved-filters.ts` — localStorage key "chandracycle_saved_filters"
+  - `scripts/seed.ts` — brand_name setting + announcement title
+- Updated the `brand_name` site setting in the live database to "ChandraCycle" via upsert.
+- Verified via agent-browser: login screen shows "ChandraCycle Admin", sidebar shows "ChandraCycle", dashboard banner shows "ChandraCycle Operations", footer shows "ChandraCycle · Operations Console".
+- VLM confirmed "ChandraCycle" appears in sidebar, welcome banner, and footer.
+- Lint clean (0 errors / 0 warnings). No console errors.
+
+Stage Summary:
+- App renamed from "FemWell" to "ChandraCycle" across all 10 source files (16 occurrences), the database brand_name setting, page title, CSV export filenames, localStorage keys, and seed script.
+- All verified via browser + VLM.
+
+
 
 
 
